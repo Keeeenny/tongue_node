@@ -1,7 +1,7 @@
-import { isString, toNumber } from "../utils/validators";
+import { validateString, validateNumber } from "../utils/validators";
 
 export function checkString(value: unknown, field: string): void {
-  const isStringValid: boolean = isString(value);
+  const isStringValid: boolean = validateString(value);
   if (!isStringValid) {
     const err: any = new Error(
       `Bad request: ${field} is not a string or is empty`,
@@ -12,9 +12,9 @@ export function checkString(value: unknown, field: string): void {
 }
 
 export function checkNumber(value: unknown, field: string): void {
-  const isNumbeValid: boolean = !isNaN(toNumber(value));
+  const isNumberValid: boolean = !isNaN(validateNumber(value));
 
-  if (!isNumbeValid) {
+  if (!isNumberValid) {
     const err: any = new Error(
       `Bad request: ${field} is not a valid positive integer`,
     );

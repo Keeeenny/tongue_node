@@ -1,11 +1,10 @@
 import { Router } from "express";
 //Controller
 import { getUsers, createUser, patchUser, deleteUser } from "./controllers/userController";
-import { getPost, createPost, deletePost } from "./controllers/postController";
+import { getPosts, createPost, deletePost, patchPost } from "./controllers/postController";
 //Middleware
 import { validateCreateUser, validatePatchUser, validateDeleteUser } from "./middleware/validationUser"
-import { validateCreatePost, validateDeletePost } from "./middleware/validationPost"
-// import { validateCreatePost, validatePatchPost, validateDeletePost } from "./middleware/validationPost"
+import { validateCreatePost, validatePatchPost, validateDeletePost } from "./middleware/validationPost"
 
 const router = Router();
 
@@ -15,9 +14,9 @@ router.post("/users", validateCreateUser, createUser);
 router.patch("/users/:id", validatePatchUser, patchUser);
 router.delete("/users/:id", validateDeleteUser, deleteUser);
 //Post
-router.get("/posts", getPost);
+router.get("/posts", getPosts);
 router.post("/posts", validateCreatePost, createPost);
-// router.patch("/posts/:id", validatePatchUser, patchUser);
+router.patch("/posts/:id", validatePatchPost, patchPost);
 router.delete("/posts/:id", validateDeletePost, deletePost);
 
 

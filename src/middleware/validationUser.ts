@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from "express";
-import { toNumber } from "../utils/validators";
+import { validateNumber } from "../utils/validators";
 import { checkString, checkNumber } from "./validationHelpers";
 import { UserFields } from "../utils/types";
+import { AppError } from "../errors/AppError";
 
 const MIN_AGE = 16;
 const MAX_AGE = 120;
@@ -17,10 +18,11 @@ export const validateCreateUser = (
   res: Response,
   next: NextFunction,
 ): void => {
-  if (!req.body.nickname || !req.body.age || !req.body.city) {
+  if (!req.body ||!req.body.nickname || !req.body.age || !req.body.city) {
     const err: any = new Error("All fields are required.");
     err.statusCode = 400;
     throw err;
+    throw new AppError(400, "All fields are required.")
   }
   validateUserFields(req.body, USER_ALLOWED_FIELDS);
   checkAge(req.body.age);
@@ -57,7 +59,7 @@ export const validateDeleteUser = (
 };
 
 function checkAge(value: number): void {
-  const age = toNumber(value);
+  const age = validateNumber(value);
 
   if (age < MIN_AGE || age > MAX_AGE) {
     const err: any = new Error(

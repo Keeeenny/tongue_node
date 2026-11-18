@@ -42,18 +42,24 @@ The content is organized as follows:
 <directory_structure>
 src/
   controllers/
+    controllerHelpers.ts
+    postController.ts
     userController.ts
   database/
     connection.ts
   middleware/
     errorHandler.ts
+    validationHelpers.ts
+    validationPost.ts
     validationUser.ts
   repositories/
     baseRepository.ts
+    postRepository.ts
     userRepository.ts
   responses/
     responseHandler.ts
   test/
+    postController.test.ts
     unitTest.test.ts
     userController.test.ts
   utils/
@@ -65,18 +71,119 @@ src/
 .gitignore
 mySQL.sql
 package.json
+README.md
 tsconfig.json
 </directory_structure>
 
 <files>
 This section contains the contents of the repository's files.
 
+<file path="src/controllers/controllerHelpers.ts">
+import { Request, Response } from "express";
+
+export const sendResponse = (
+  res: Response,
+  statusCode: number,
+  message: string,
+  data?: unknown,
+) => {
+  return res.status(statusCode).json({
+    status: statusCode < 400 ? "success" : "error",
+    statusCode: statusCode,
+    message,
+    ...(data !== undefined && { data }),
+  });
+};
+</file>
+
+<file path="src/controllers/postController.ts">
+import { Request, Response } from "express";
+import { sendResponse } from "../responses/responseHandler";
+import { postRepository } from "../repositories/postRepository";
+import { Id } from "../utils/types";
+import { validateNumber } from "../utils/validators";
+
+export const getPosts = async (
+  req: Request,
+  res: Response,
+): Promise<Response | void> => {
+  const posts = await postRepository.getAll();
+
+  return sendResponse(res, 200, "Posts retrived successfully", posts);
+};
+
+export const createPost = async (
+  req: Request,
+  res: Response,
+): Promise<Response | void> => {
+  const { user_id, title } = req.body;
+  const postId = await postRepository.create(user_id, title);
+
+  if (!postId) {
+    const err: any = new Error("Failed to create the post");
+    err.statusCode = 500;
+    throw err;
+  }
+
+  sendResponse(res, 201, "Post created successfully", { id: postId });
+  return;
+};
+
+export const patchPost = async (
+  req: Request,
+  res: Response,
+): Promise<Response | void> => {
+  const id: Id = validateNumber(req.params.id)
+  const title = req.body.title
+
+  const isPatched = await postRepository.patch(id, title)
+
+    if (!isPatched) {
+    const err: any = new Error("Failed to update the user");
+    err.statusCode = 500;
+    throw err;
+  }
+
+  sendResponse(res, 200, "Post updated successfully");
+  return;
+};
+
+export const deletePost = async (
+  req: Request,
+  res: Response,
+): Promise<Response | void> => {
+  const id: Id = validateNumber(req.params.id);
+
+  await doPostExists(id);
+
+  const isDeleted = await postRepository.delete(id);
+
+  if (!isDeleted) {
+    const err: any = new Error("Failed to delete the post");
+    err.statusCode = 500;
+    throw err;
+  }
+
+  sendResponse(res, 200, "Post deleted successfully");
+  return;
+};
+
+async function doPostExists(id: number): Promise<void> {
+  const post = await postRepository.findById(id);
+  if (!post) {
+    const err: any = new Error(`Post does not exists.`);
+    err.statusCode = 404;
+    throw err;
+  }
+}
+</file>
+
 <file path="src/controllers/userController.ts">
 import { Request, Response } from "express";
 import { userRepository } from "../repositories/userRepository";
-import { User, UserField, Id } from "../utils/types";
+import { UserFields, Id } from "../utils/types";
 import { sendResponse } from "../responses/responseHandler";
-import { toNumber, isString } from "../utils/validators";
+import { validateNumber } from "../utils/validators";
 
 export const getUsers = async (
   req: Request,
@@ -87,16 +194,15 @@ export const getUsers = async (
   return sendResponse(res, 200, "Users retrieved successfully", users);
 };
 
-export const postUser = async (
+export const createUser = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {
-  console.log("postController called");
   const { nickname, age, city } = req.body;
 
   await isNicknameFree(nickname);
 
-  const userId = await userRepository.post(nickname, age, city);
+  const userId = await userRepository.create(nickname, age, city);
 
   if (!userId) {
     const err: any = new Error("Failed to create the user");
@@ -104,7 +210,7 @@ export const postUser = async (
     throw err;
   }
 
-  sendResponse(res, 201, "User created successfully");
+  sendResponse(res, 201, "User created successfully", { id: userId });
   return;
 };
 
@@ -112,13 +218,13 @@ export const patchUser = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {
-  console.log("patchUser called");
   const bodyData = req.body;
-  const id: Id = toNumber(req.params.id);
+  const id: Id = validateNumber(req.params.id);
   const updates = [];
   const values = [];
 
   await doUserExists(id);
+  console.log("Bodydata: ", bodyData)
 
   for (const key in bodyData) {
     updates.push(`${key} = ?`);
@@ -130,9 +236,9 @@ export const patchUser = async (
     values.push(value);
   }
 
-  const userId = await userRepository.patch(id, updates, values);
+  const isPatched = await userRepository.patch(id, updates, values);
 
-  if (!userId) {
+  if (!isPatched) {
     const err: any = new Error("Failed to update the user");
     err.statusCode = 500;
     throw err;
@@ -146,8 +252,7 @@ export const deleteUser = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {
-  console.log("deleteUser called");
-  const id: Id = toNumber(req.params.id);
+  const id: Id = validateNumber(req.params.id);
 
   await doUserExists(id);
 
@@ -164,9 +269,8 @@ export const deleteUser = async (
 };
 
 async function isNicknameFree(nickname: string): Promise<void> {
-  console.log("name check")
   const nameToCheck = await userRepository.findByField(
-    UserField.NICKNAME,
+    UserFields.NICKNAME,
     nickname,
   );
   if (nameToCheck) {
@@ -175,6 +279,7 @@ async function isNicknameFree(nickname: string): Promise<void> {
     throw err;
   }
 }
+
 
 async function doUserExists(id: number): Promise<void> {
   const user = await userRepository.findById(id);
@@ -244,23 +349,147 @@ export const errorHandler = (
 };
 </file>
 
-<file path="src/middleware/validationUser.ts">
+<file path="src/middleware/validationHelpers.ts">
+import { validateString, validateNumber } from "../utils/validators";
+
+export function checkString(value: unknown, field: string): void {
+  const isStringValid: boolean = validateString(value);
+  if (!isStringValid) {
+    const err: any = new Error(
+      `Bad request: ${field} is not a string or is empty`,
+    );
+    err.statusCode = 400;
+    throw err;
+  }
+}
+
+export function checkNumber(value: unknown, field: string): void {
+  const isNumberValid: boolean = !isNaN(validateNumber(value));
+
+  if (!isNumberValid) {
+    const err: any = new Error(
+      `Bad request: ${field} is not a valid positive integer`,
+    );
+    err.statusCode = 400;
+    throw err;
+  }
+}
+</file>
+
+<file path="src/middleware/validationPost.ts">
 import { Request, Response, NextFunction } from "express";
-import { isString, toNumber } from "../utils/validators";
-import { UserField } from "../utils/types";
+import { checkString, checkNumber } from "./validationHelpers";
+import { PostFields } from "../utils/types";
 
-const MIN_AGE = 16;
-const MAX_AGE = 120;
+const POST_ALLOWED_FIELDS = [
+  PostFields.ID,
+  PostFields.USER_ID,
+  PostFields.TITLE,
+  PostFields.PUBLISHED_AT,
+];
 
-const USER_ALLOWED_FIELDS = [UserField.NICKNAME, UserField.AGE, UserField.CITY];
-
-export const validatePostUser = (
+export const validateCreatePost = (
   req: Request,
   res: Response,
   next: NextFunction,
 ): void => {
-  console.log("validate postUser called");
+  if (!req.body.user_id || !req.body.title) {
+    const err: any = new Error("All fields are required.");
+    err.statusCode = 400;
+    throw err;
+  }
 
+  validatePostFields(req.body, POST_ALLOWED_FIELDS);
+
+  next();
+};
+
+export const validatePatchPost = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void => {
+  const bodyData = req.body;
+  const id = req.params.id;
+
+  checkNumber(id, PostFields.ID);
+  validatePostFields(bodyData, POST_ALLOWED_FIELDS);
+
+  next();
+};
+
+export const validateDeletePost = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void => {
+  const id = req.params.id;
+  checkNumber(id, PostFields.ID);
+
+  next();
+};
+
+function validatePostFields(
+  bodyData: Record<string, unknown>,
+  allowedFields: string[],
+): void {
+  if (
+    !bodyData ||
+    typeof bodyData !== "object" ||
+    Object.keys(bodyData).length === 0
+  ) {
+    const err: any = new Error("Bad request: Request body is missing or empty");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const keys = Object.keys(bodyData);
+
+  for (const property of keys) {
+    if (!allowedFields.includes(property)) {
+      const err: any = new Error(`Bad request: Invalid field '${property}'`);
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (property === PostFields.USER_ID) {
+      checkNumber(bodyData[property], PostFields.USER_ID);
+    }
+    if (property === PostFields.ID) {
+      checkNumber(bodyData[property], PostFields.ID);
+    }
+    if (property === PostFields.TITLE) {
+      checkString(bodyData[property], PostFields.TITLE);
+    }
+  }
+}
+</file>
+
+<file path="src/middleware/validationUser.ts">
+import { Request, Response, NextFunction } from "express";
+import { validateNumber } from "../utils/validators";
+import { checkString, checkNumber } from "./validationHelpers";
+import { UserFields } from "../utils/types";
+
+const MIN_AGE = 16;
+const MAX_AGE = 120;
+
+const USER_ALLOWED_FIELDS = [
+  UserFields.NICKNAME,
+  UserFields.AGE,
+  UserFields.CITY,
+];
+
+export const validateCreateUser = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void => {
+  if (!req.body.nickname || !req.body.age || !req.body.city) {
+    const err: any = new Error("All fields are required.");
+    err.statusCode = 400;
+    throw err;
+  }
   validateUserFields(req.body, USER_ALLOWED_FIELDS);
   checkAge(req.body.age);
 
@@ -272,13 +501,14 @@ export const validatePatchUser = (
   res: Response,
   next: NextFunction,
 ): void => {
-  console.log("validate patchUser called");
   const bodyData = req.body;
   const id = req.params.id;
 
-  checkNumber(id, UserField.ID);
+  checkNumber(id, UserFields.ID);
   validateUserFields(bodyData, USER_ALLOWED_FIELDS);
-  checkAge(req.body.age);
+  if (req.body.age !== undefined) {
+    checkAge(req.body.age);
+  }
 
   next();
 };
@@ -288,39 +518,14 @@ export const validateDeleteUser = (
   res: Response,
   next: NextFunction,
 ): void => {
-  console.log("validate deleteUser called");
   const id = req.params.id;
-  checkNumber(id, UserField.ID);
-  console.log(id);
+  checkNumber(id, UserFields.ID);
 
   next();
 };
 
-function checkString(value: unknown, field: string): void {
-  const isStringValid: boolean = isString(value);
-  if (!isStringValid) {
-    const err: any = new Error(
-      `Bad request: ${field} is not a string or is empty`,
-    );
-    err.statusCode = 400;
-    throw err;
-  }
-}
-
-function checkNumber(value: unknown, field: string): void {
-  const isNumbeValid: boolean = !isNaN(toNumber(value));
-
-  if (!isNumbeValid) {
-    const err: any = new Error(
-      `Bad request: ${field} is not a valid positive integer`,
-    );
-    err.statusCode = 400;
-    throw err;
-  }
-}
-
 function checkAge(value: number): void {
-  const age = toNumber(value);
+  const age = validateNumber(value);
 
   if (age < MIN_AGE || age > MAX_AGE) {
     const err: any = new Error(
@@ -344,7 +549,7 @@ function validateUserFields(
     err.statusCode = 400;
     throw err;
   }
-  
+
   const keys = Object.keys(bodyData);
 
   for (const property of keys) {
@@ -354,14 +559,14 @@ function validateUserFields(
       throw err;
     }
 
-    if (property === UserField.NICKNAME) {
-      checkString(bodyData[property], UserField.NICKNAME);
+    if (property === UserFields.NICKNAME) {
+      checkString(bodyData[property], UserFields.NICKNAME);
     }
-    if (property === UserField.AGE) {
-      checkNumber(bodyData[property], UserField.AGE);
+    if (property === UserFields.AGE) {
+      checkNumber(bodyData[property], UserFields.AGE);
     }
-    if (property === UserField.CITY) {
-      checkString(bodyData[property], UserField.CITY);
+    if (property === UserFields.CITY) {
+      checkString(bodyData[property], UserFields.CITY);
     }
   }
 }
@@ -391,18 +596,62 @@ export abstract class BaseRepository<T> {
     const [rows]: any = await dbPool.execute(sql);
     return rows as T[];
   }
+
+  async delete(id: number): Promise<number | boolean> {
+    const sql = `DELETE FROM ${this.tableName}  WHERE id = ?`;
+    const [result]: any = await dbPool.execute(sql, [id]);
+
+    if (result.affectedRows === 0) return false;
+    return true;
+  }
 }
+</file>
+
+<file path="src/repositories/postRepository.ts">
+import dbPool from "../database/connection";
+import { BaseRepository } from "./baseRepository";
+import { Post, Id } from "../utils/types";
+
+class PostRepository extends BaseRepository<Post> {
+  protected tableName = "posts";
+
+  async create(user_id: number, title: string): Promise<number | boolean> {
+    const sql = `INSERT INTO ${this.tableName} (user_id, title) VALUES (?, ?)`;
+    const [result]: any = await dbPool.execute(sql, [user_id, title]);
+
+    if (result.affectedRows === 0) return false;
+    return result.insertId;
+  }
+
+
+    async patch(
+    id: Id,
+    title: string
+  ): Promise<boolean> {
+    const sql = `UPDATE ${this.tableName} SET title = ? WHERE id = ?`;
+    const [result]: any = await dbPool.execute(sql, [
+      title,
+      id,
+    ]);    
+
+    return result.affectedRows > 0;
+  }
+
+
+}
+
+export const postRepository = new PostRepository();
 </file>
 
 <file path="src/repositories/userRepository.ts">
 import dbPool from "../database/connection";
 import { BaseRepository } from "./baseRepository";
-import { User } from "../utils/types";
+import { User, Id } from "../utils/types";
 
 class UserRepository extends BaseRepository<User> {
   protected tableName = "users";
 
-  async post(
+  async create(
     nickname: string,
     age: number,
     city: string,
@@ -415,7 +664,7 @@ class UserRepository extends BaseRepository<User> {
   }
 
   async patch(
-    id: any,
+    id: Id,
     fieldsToUpdate: Array<string>,
     values: Array<any>
   ): Promise<boolean> {
@@ -427,14 +676,6 @@ class UserRepository extends BaseRepository<User> {
 
 
     return result.affectedRows > 0;
-  }
-
-  async delete(id: number): Promise<number | boolean> {
-    const sql = `DELETE FROM ${this.tableName}  WHERE id = ?`;
-    const [result]: any = await dbPool.execute(sql, [id]);
-
-    if (result.affectedRows === 0) return false;
-    return true;
   }
 }
 
@@ -459,95 +700,129 @@ export const sendResponse = (
 };
 </file>
 
+<file path="src/test/postController.test.ts">
+import { assert, expect } from "chai";
+import sinon from "sinon";
+import app from "../appTest";
+import request from "supertest";
+
+describe.only("postController", () => {
+  let postId: number;
+
+  const createPayload = {
+      user_id: 4,
+      title: "Title",
+    };
+
+  const updateTitlePayload = {
+    title: "A better title",
+  };
+
+  afterEach(async () => {
+    const response = await request(app).get("/posts");
+    console.log("\n--- Actual DB state ---");
+    console.table(response.body.data);
+  });
+
+  //Create
+  it("Should create a new post", async () => {
+    const response = await request(app).post("/posts").send(createPayload);
+
+    postId = response.body.data.id;
+
+    console.log("Test begun with post Id:", postId);
+    expect(response.statusCode).to.be.equal(201);
+  });
+
+  //Updates
+  it("Update title", async () => {
+    const response = await request(app).patch(`/posts/${postId}`).send(updateTitlePayload);
+
+    expect(response.statusCode).to.be.equal(200);
+  });
+
+  //Delete
+  it("Should delete a post", async () => {
+    const response = await request(app).delete(`/posts/${postId}`);
+
+    expect(response.statusCode).to.be.equal(200);
+  });
+});
+</file>
+
 <file path="src/test/unitTest.test.ts">
 import { assert, expect } from "chai";
 import sinon from "sinon";
-import { Request } from "express";
 import app from "../appTest";
 import request from "supertest";
 
 import { userRepository } from "../repositories/userRepository";
-// import dbPool from "../database/connection";
+import { postRepository } from "../repositories/postRepository";
+import { exec } from "node:child_process";
 
-describe.only("Various Test", () => {
-  // let postStub: sinon.SinonStub;
-  // let patchStub: sinon.SinonStub;
-  // let deleteStub: sinon.SinonStub;
 
-  // beforeEach(() => {
-  //   postStub = sinon.stub(userRepository, "post").resolves(true);
-  //   patchStub = sinon.stub(userRepository, "patch").resolves(true);
-  //   deleteStub = sinon.stub(userRepository, "delete").resolves(true);
-  // });
+describe("Various Test", () => {
 
-  // afterEach(() => {
-  //   patchStub.restore();
-  //   postStub.restore();
-  //   deleteStub.restore();
-  // });
+let createPostStub: sinon.SinonStub;
+let deletePostStub: sinon.SinonStub;
+let patchPostStub: sinon.SinonStub;
 
-  // it("Should post user without hitting the DB", async () => {
-  //   const response = await request(app).post(`/users/`).send({
-  //     nickname: "OmniMan",
-  //     age: 16,
-  //     city: "New York",
-  //   });
+beforeEach(() => {
+  // findByIdStub = sinon.stub(userRepository, "findById").resolves({ id: 1, nickname: "Ken", age: 24, city: "Milan" } as any);
+  // patchStub = sinon.stub(userRepository, "patch").resolves(true);
+  // createPostStub = sinon.stub(postRepository, "create").resolves(true);
+  // deletePostStub = sinon.stub(postRepository, "delete").resolves(true);
+  patchPostStub = sinon.stub(postRepository, "patch").resolves(true);
+});
 
-  //   expect(response.statusCode).to.equal(201);
-  //   expect(postStub.calledOnce).to.be.true;
-  // });
+afterEach(() => {
+  // findByIdStub.restore();
+  // patchStub.restore();
+  // createPostStub.restore();
+  // deletePostStub.restore();
+  // deletePostStub.restore();
+  patchPostStub.restore();
+});
 
-  // it("Should patch user without hitting the DB", async () => {
-  //   const response = await request(app).patch(`/users/4`).send({
-  //     nickname: "Hello",
-  //     age: 102,
-  //     city: "New York",
-  //   });
+  //Updates
+  it("Update title", async () => {
+    const response = await request(app)
+      .patch(`/posts/6`)
+      .send({
+        title: "London Fog"
+      });
 
-  //   expect(response.statusCode).to.equal(200);
-  //   expect(patchStub.calledOnce).to.be.true;
-  // });
-
-  // it("should delete and user", async () => {
-  //   const response = await request(app).delete(`/users/4`);
-  //   expect(response.statusCode).to.equal(200);
-  //   expect(deleteStub.calledOnce).to.be.true;
-  // });
-
-  let postStub: sinon.SinonStub;
-  let findByFieldStub: sinon.SinonStub;
-
-  beforeEach(() => {
-    findByFieldStub = sinon.stub(userRepository, "findByField").resolves(undefined);
-    postStub = sinon.stub(userRepository, "post").resolves(true);
-  });
-
-  afterEach(() => {
-    findByFieldStub.restore();
-    postStub.restore();
-  });
-
-  it("post test", async () => {
-    const response = await request(app).post(`/users/`).send({
-      nickname: "OmaniMan",
-      age: 16,
-      city: "New York",
-    });
-
-    expect(response.statusCode).to.equal(201);
+    expect(response.statusCode).to.be.equal(200);
+    // expect(patchPostStub.calledOnce).to.be.true;
   });
 });
 </file>
 
 <file path="src/test/userController.test.ts">
 import { expect } from "chai";
-// import sinon from "sinon";
-// import { Request } from "express";
 import app from "../appTest";
 import request from "supertest";
 
 describe("UserController", () => {
   let userId: number;
+
+  const createPayload = {
+    nickname: "John Doe",
+    age: 67,
+    city: "Canada",
+  };
+
+  const updateNicknamePayload = {
+    nickname: "Mario",
+  };
+
+  const updateAgePayload = {
+    age: 34,
+  };
+
+  const updateCityPayload = {
+    city: "Milano",
+  };
 
   afterEach(async () => {
     const response = await request(app).get("/users");
@@ -557,25 +832,35 @@ describe("UserController", () => {
 
   //Create
   it("Should create a new user", async () => {
-    const response = await request(app).post("/users").send({
-      nickname: "Hollow Knight",
-      age: 67,
-      city: "IndieCross",
-    });
+    const response = await request(app).post("/users").send(createPayload);
 
-    userId = response.body.data;
+    userId = response.body.data.id;
 
     console.log("Test begun with user Id:", userId);
     expect(response.statusCode).to.be.equal(201);
   });
 
-  //Update
-  it("Should update an user", async () => {
-    const response = await request(app).patch(`/users/${userId}`).send({
-      nickname: "James",
-      age: 28,
-      city: "New York",
-    });
+  //Updates
+  it("Should update only the user's nickname", async () => {
+    const response = await request(app)
+      .patch(`/users/${userId}`)
+      .send(updateNicknamePayload);
+
+    expect(response.statusCode).to.be.equal(200);
+  });
+
+  it("Should update only the user's age", async () => {
+    const response = await request(app)
+      .patch(`/users/${userId}`)
+      .send(updateAgePayload);
+
+    expect(response.statusCode).to.be.equal(200);
+  });
+
+  it("Should update only the user's city", async () => {
+    const response = await request(app)
+      .patch(`/users/${userId}`)
+      .send(updateCityPayload);
 
     expect(response.statusCode).to.be.equal(200);
   });
@@ -588,7 +873,6 @@ describe("UserController", () => {
 
     const response = await request(app).delete(`/users/${userId}`);
 
-    console.log(response.statusCode);
     expect(response.statusCode).to.be.equal(200);
   });
 });
@@ -604,13 +888,27 @@ export interface User extends RowDataPacket{
     city: string
 }
 
-export enum UserField {
+export interface Post extends RowDataPacket{
+    id: number,
+    user_id: number,
+    title: string,
+    published_at: Date
+}
+
+export enum UserFields {
   ID = "id",
   NICKNAME = "nickname",
   CITY = "city",
   AGE = "age",
 }
 
+
+export enum PostFields {
+  ID = "id",
+  USER_ID = "user_id",
+  TITLE = "title",
+  PUBLISHED_AT = "published_at",
+}
 // export type Id = typeof NaN | number;
 export type Id = number;
 </file>
@@ -619,12 +917,12 @@ export type Id = number;
 import { Id } from "./types";
 
 
-export const isString = (value: unknown): value is string => {
+export const validateString = (value: unknown): value is string => {
   return typeof value === "string" && value.trim().length > 0;
 };
 
 
-export const toNumber = (value: unknown): number => {
+export const validateNumber = (value: unknown): number => {
   const parseNumber = Number(value)
 
   if (!Number.isInteger(parseNumber) || parseNumber <= 0){
@@ -671,26 +969,28 @@ export default app;
 <file path="src/routes.ts">
 import { Router } from "express";
 //Controller
-import { getUsers, postUser, patchUser, deleteUser } from "./controllers/userController";
+import { getUsers, createUser, patchUser, deleteUser } from "./controllers/userController";
+import { getPosts, createPost, deletePost, patchPost } from "./controllers/postController";
 //Middleware
-import { validatePostUser, validatePatchUser, validateDeleteUser } from "./middleware/validationUser"
+import { validateCreateUser, validatePatchUser, validateDeleteUser } from "./middleware/validationUser"
+import { validateCreatePost, validatePatchPost, validateDeletePost } from "./middleware/validationPost"
 
 const router = Router();
 
 //User
 router.get("/users", getUsers);
-router.post("/users", validatePostUser, postUser);
+router.post("/users", validateCreateUser, createUser);
 router.patch("/users/:id", validatePatchUser, patchUser);
 router.delete("/users/:id", validateDeleteUser, deleteUser);
+//Post
+router.get("/posts", getPosts);
+router.post("/posts", validateCreatePost, createPost);
+router.patch("/posts/:id", validatePatchPost, patchPost);
+router.delete("/posts/:id", validateDeletePost, deletePost);
 
 
 
 export default router;
-
-// router.get("/users", getUsers);
-// router.post("/users", postUser);
-// router.patch("/users/:id", patchUser);
-// router.delete("/users/:id", deleteUser);
 </file>
 
 <file path="mySQL.sql">
@@ -708,11 +1008,10 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS posts (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
-    title VARCHAR(50) not null,
-    inserted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    title VARCHAR(255) not null,
 
-        CONSTRAINT fk_post_user FOREIGN KEY (user_id) 
-        REFERENCES users (id) ON DELETE CASCADE 
+    published_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_post_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS interactions (
@@ -720,23 +1019,36 @@ CREATE TABLE IF NOT EXISTS interactions (
     user_id INT NOT NULL,
     post_id INT NOT NULL,
     type ENUM('like', 'comment') NOT NULL,
-    text VARCHAR(255) NULL,
-    inserted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT fk_interaction_user FOREIGN KEY (user_id) 
-        REFERENCES users (id) ON DELETE CASCADE, 
-    CONSTRAINT fk_interaction_post FOREIGN KEY (post_id)
-        REFERENCES posts (id) ON DELETE CASCADE
+    content VARCHAR(500) null,
+    
+    -- Remember to update the table
+    published_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_interaction_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_interaction_post FOREIGN KEY (post_id) REFERENCES posts (id) ON DELETE CASCADE
 );
 
-
-
-INSERT INTO users (nickname, age, city) VALUES
-('Arnold', 78, 'Thal'),       
-('John Cena', 49, 'West Newbury'),
-('Jackie Chan', 72, 'Hong Kong'),
-('OmniMan', 2000, 'Viltrum'),
+INSERT INTO users (nickname, age, city) VALUES 
+('Arnold', 78, 'Thal'),          
+('WriterOnly', 30, 'Berlin'),   
+('LikerOnly', 22, 'Paris'),     
+('PowerUser', 28, 'Madrid'),     
+('SocialStar', 35, 'Amsterdam'),  
+('CasualDave', 40, 'London'),     
+('GhostReader', 19, 'Stockholm'),  
+('TheLoner', 25, 'Rome'),
+('Jackie Chan', 70, 'Hong Kong'),
 ('Chris Bumstead', 30, 'Canada');
+
+-- Le API dovranno consentire l’inserimento, la modifica e la cancellazione
+-- di un post con una caratteristica: un titolo, data di inserimento.
+
+INSERT INTO posts (user_id, title, published_at) VALUES 
+(1, 'I will be back', '2026-03-24 08:00:00'),   
+(2, 'Berlin Nightlife', '2026-03-01 10:00:00'),    
+(4, 'Tapas Tour', '2026-03-10 08:30:00'),          
+(4, 'Tech in Spain', '2026-03-20 15:00:00'),      
+(5, 'Canals of Amsterdam', '2026-03-22 12:00:00'),        
+(6, 'London Fog', '2026-03-23 09:00:00');
 </file>
 
 <file path="package.json">
@@ -785,6 +1097,11 @@ INSERT INTO users (nickname, age, city) VALUES
     "typescript": "^6.0.3"
   }
 }
+</file>
+
+<file path="README.md">
+# tongue_node
+REST API with Node.js, Express and MySQL
 </file>
 
 <file path="tsconfig.json">
@@ -836,149 +1153,11 @@ INSERT INTO users (nickname, age, city) VALUES
 </file>
 
 <file path=".gitignore">
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-lerna-debug.log*
-
-# Diagnostic reports (https://nodejs.org/api/report.html)
-report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
-
-# Runtime data
-pids
-*.pid
-*.seed
-*.pid.lock
-
-# Directory for instrumented libs generated by jscoverage/JSCover
-lib-cov
-
-# Coverage directory used by tools like istanbul
-coverage
-*.lcov
-
-# nyc test coverage
-.nyc_output
-
-# Grunt intermediate storage (https://gruntjs.com/creating-plugins#storing-task-files)
-.grunt
-
-# Bower dependency directory (https://bower.io/)
-bower_components
-
-# node-waf configuration
-.lock-wscript
-
-# Compiled binary addons (https://nodejs.org/api/addons.html)
-build/Release
-
-# Dependency directories
+# dependencies
 node_modules/
-jspm_packages/
 
-# Snowpack dependency directory (https://snowpack.dev/)
-web_modules/
-
-# TypeScript cache
-*.tsbuildinfo
-
-# Optional npm cache directory
-.npm
-
-# Optional eslint cache
-.eslintcache
-
-# Optional stylelint cache
-.stylelintcache
-
-# Optional REPL history
-.node_repl_history
-
-# Output of 'npm pack'
-*.tgz
-
-# Yarn Integrity file
-.yarn-integrity
-
-# dotenv environment variable files
 .env
-.env.*
-!.env.example
-
-# parcel-bundler cache (https://parceljs.org/)
-.cache
-.parcel-cache
-
-# Next.js build output
-.next
-out
-
-# Nuxt.js build / generate output
-.nuxt
-dist
-.output
-
-# Gatsby files
-.cache/
-# Comment in the public line in if your project uses Gatsby and not Next.js
-# https://nextjs.org/blog/next-9-1#public-directory-support
-# public
-
-# vuepress build output
-.vuepress/dist
-
-# vuepress v2.x temp directory
-.temp
-
-# Sveltekit cache directory
-.svelte-kit/
-
-# vitepress build output
-**/.vitepress/dist
-
-# vitepress cache directory
-**/.vitepress/cache
-
-# Docusaurus cache and generated files
-.docusaurus
-
-# Serverless directories
-.serverless/
-
-# FuseBox cache
-.fusebox/
-
-# DynamoDB Local files
-.dynamodb/
-
-# Firebase cache directory
-.firebase/
-
-# TernJS port file
-.tern-port
-
-# Stores VSCode versions used for testing VSCode extensions
-.vscode-test
-
-# pnpm
-.pnpm-store
-
-# yarn v3
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/sdks
-!.yarn/versions
-
-# Vite files
-vite.config.js.timestamp-*
-vite.config.ts.timestamp-*
-.vite/
+repomix
 </file>
 
 </files>

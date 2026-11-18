@@ -1,22 +1,76 @@
 import { Request, Response, NextFunction } from "express";
 import { sendResponse } from "../responses/responseHandler";
+import { AppError } from "../errors/AppError";
+
+// export const errorHandler = (
+//   err: any,
+//   req: Request,
+//   res: Response,
+//   next: NextFunction,
+// ): void => {
+//   let statusCode = err.statusCode || 500;
+//   let message = "Internal server Error";
+
+//   //Name duplicate error
+//   if (err.code === "ER_DUP_ENTRY") {
+//     statusCode = 409;
+//     message = "Bad request: This resource already exists (e.g. nickname taken)";
+//   }
+
+//   if (err.code === "ER_NO_REFERENCED_ROW_2") {
+//     statusCode = 422;
+//     message = "Bad request: This resource does not exist (e.g. user not found)";
+//   }
+
+//   if (statusCode === 500) {
+//     //log da cancellare
+//     console.log("Unexpected error:", err);
+//     sendResponse(res, statusCode, message);
+//     return;
+//   }
+
+//   console.log(message);
+//   sendResponse(res, statusCode, message);
+// };
+
+// src/middleware/errorHandler.ts
+
+
+// Errori MySQL noti -> errori HTTP
+const mapDbError = (err: any): AppError | null => {
+  switch (err?.code) {
+    case "ER_DUP_ENTRY":
+      return new AppError(409, "Resource already exists");
+    case "ER_NO_REFERENCED_ROW_2":
+      return new AppError(422, "Referenced resource does not exist");
+    case "ER_DATA_TOO_LONG":
+      return new AppError(400, "A field exceeds its maximum length");
+    default:
+      return null;
+  }
+};
 
 export const errorHandler = (
-  err: any,
+  err: unknown,
   req: Request,
   res: Response,
   next: NextFunction,
 ): void => {
-    const statusCode = err.statusCode || 500;
-    const message = err.message || "Internal server Error"
+  const appErr =
+    err instanceof AppError ? err : mapDbError(err) ?? null;
 
-    if (statusCode === 500) {
-        console.log("Unexpected error:", err);
-        sendResponse(res, statusCode, message)
-        return;
-    }
+  if (appErr) {
+    sendResponse(res, appErr.statusCode, appErr.message);
+    return;
+  }
 
+  // Errori di body-parser (JSON malformato, payload troppo grande)
+  const status = (err as any)?.status;
+  if (status === 400 || status === 413) {
+    sendResponse(res, status, "Invalid request body");
+    return;
+  }
 
-    console.log(message)
-    sendResponse(res, statusCode, message)
+  console.error("Unexpected error:", err);
+  sendResponse(res, 500, "Internal server error"); // mai err.message qui
 };

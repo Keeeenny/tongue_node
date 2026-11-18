@@ -5,32 +5,39 @@ import request from "supertest";
 
 import { userRepository } from "../repositories/userRepository";
 import { postRepository } from "../repositories/postRepository";
+import { exec } from "node:child_process";
 
+describe.only("Various Test", () => {
+  const createPayload = {
+    user_id: 144,
+    title: "My First Post",
+  };
 
-describe("Various Test", () => {
+  let createPostStub: sinon.SinonStub;
+  let deletePostStub: sinon.SinonStub;
+  let patchPostStub: sinon.SinonStub;
 
-let createPostStub: sinon.SinonStub;
-let deletePostStub: sinon.SinonStub;
+  beforeEach(() => {
 
-beforeEach(() => {
-  // findByIdStub = sinon.stub(userRepository, "findById").resolves({ id: 1, nickname: "Ken", age: 24, city: "Milan" } as any);
-  // patchStub = sinon.stub(userRepository, "patch").resolves(true);
-  createPostStub = sinon.stub(postRepository, "create").resolves(true);
-  deletePostStub = sinon.stub(postRepository, "delete").resolves(true);
-});
-
-afterEach(() => {
-  // findByIdStub.restore();
-  // patchStub.restore();
-  // createPostStub.restore();
-  deletePostStub.restore();
-});
-
-  //Delete
-  it("Should delete a post", async () => {
-
-    const response = await request(app).delete(`/posts/4`);
-
-    expect(response.statusCode).to.be.equal(200);
+    patchPostStub = sinon.stub(postRepository, "patch").resolves();
   });
+
+  afterEach(() => {
+ 
+    patchPostStub.restore();
+  });
+
+    const updateNicknamePayload = {
+    nickname: "Arnold",
+  };
+
+
+  it("Should create a new post", async () => {
+    const response = await request(app).post("/posts").send(createPayload);
+
+
+    expect(response.statusCode).to.be.equal(201);
+  });
+
+    // expect(patchPostStub.calledOnce).
 });

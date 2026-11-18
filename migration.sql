@@ -1,6 +1,6 @@
 CREATE DATABASE tongue_node;
 
-USE toungue_node;
+USE tongue_node;
 
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,

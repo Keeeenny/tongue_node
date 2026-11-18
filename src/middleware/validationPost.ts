@@ -2,25 +2,44 @@ import { Request, Response, NextFunction } from "express";
 import { checkString, checkNumber } from "./validationHelpers";
 import { PostFields } from "../utils/types";
 
-const POST_ALLOWED_FIELDS = [
-  PostFields.ID,
+
+const POST_ALLOWED_FIELDS_CREATE = [
   PostFields.USER_ID,
   PostFields.TITLE,
-  PostFields.PUBLISHED_AT,
 ];
+
+const POST_ALLOWED_FIELDS_PATCH = [
+  PostFields.TITLE,
+];
+
+
 
 export const validateCreatePost = (
   req: Request,
   res: Response,
   next: NextFunction,
 ): void => {
-  if (!req.body.user_id || !req.body.title) {
+  if (!req.body || !req.body.user_id || !req.body.title) {
     const err: any = new Error("All fields are required.");
     err.statusCode = 400;
     throw err;
   }
 
-  validatePostFields(req.body, POST_ALLOWED_FIELDS);
+  validatePostFields(req.body, POST_ALLOWED_FIELDS_CREATE);
+
+  next();
+};
+
+export const validatePatchPost = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void => {
+  const bodyData = req.body;
+  const id = req.params.id;
+
+  checkNumber(id, PostFields.ID);
+  validatePostFields(bodyData, POST_ALLOWED_FIELDS_PATCH);
 
   next();
 };
@@ -31,7 +50,7 @@ export const validateDeletePost = (
   next: NextFunction,
 ): void => {
   const id = req.params.id;
-  checkNumber(id, PostFields.USER_ID);
+  checkNumber(id, PostFields.ID);
 
   next();
 };
@@ -61,11 +80,12 @@ function validatePostFields(
 
     if (property === PostFields.USER_ID) {
       checkNumber(bodyData[property], PostFields.USER_ID);
-      console.log("User ID is valid");
+    }
+    if (property === PostFields.ID) {
+      checkNumber(bodyData[property], PostFields.ID);
     }
     if (property === PostFields.TITLE) {
       checkString(bodyData[property], PostFields.TITLE);
-      console.log("Title is valid");
     }
   }
 }

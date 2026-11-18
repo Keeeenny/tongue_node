@@ -1,6 +1,6 @@
 import dbPool from "../database/connection";
 import { BaseRepository } from "./baseRepository";
-import { User } from "../utils/types";
+import { User, Id } from "../utils/types";
 
 class UserRepository extends BaseRepository<User> {
   protected tableName = "users";
@@ -18,7 +18,7 @@ class UserRepository extends BaseRepository<User> {
   }
 
   async patch(
-    id: any,
+    id: Id,
     fieldsToUpdate: Array<string>,
     values: Array<any>
   ): Promise<boolean> {
@@ -27,7 +27,6 @@ class UserRepository extends BaseRepository<User> {
       ...values,
       id,
     ]);    
-
 
     return result.affectedRows > 0;
   }

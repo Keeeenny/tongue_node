@@ -2,8 +2,7 @@ import { Request, Response } from "express";
 import { userRepository } from "../repositories/userRepository";
 import { UserFields, Id } from "../utils/types";
 import { sendResponse } from "../responses/responseHandler";
-import { toNumber } from "../utils/validators";
-import { doUserExists } from "../utils/helpers";
+import { validateNumber } from "../utils/validators";
 
 export const getUsers = async (
   req: Request,
@@ -19,8 +18,6 @@ export const createUser = async (
   res: Response,
 ): Promise<Response | void> => {
   const { nickname, age, city } = req.body;
-
-  await isNicknameFree(nickname);
 
   const userId = await userRepository.create(nickname, age, city);
 
@@ -39,7 +36,7 @@ export const patchUser = async (
   res: Response,
 ): Promise<Response | void> => {
   const bodyData = req.body;
-  const id: Id = toNumber(req.params.id);
+  const id: Id = validateNumber(req.params.id);
   const updates = [];
   const values = [];
 
@@ -71,7 +68,7 @@ export const deleteUser = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {
-  const id: Id = toNumber(req.params.id);
+  const id: Id = validateNumber(req.params.id);
 
   await doUserExists(id);
 
@@ -99,4 +96,11 @@ async function isNicknameFree(nickname: string): Promise<void> {
   }
 }
 
-
+async function doUserExists(id: number): Promise<void> {
+  const user = await userRepository.findById(id);
+  if (!user) {
+    const err: any = new Error(`User does not exist.`);
+    err.statusCode = 404;
+    throw err;
+  }
+}
