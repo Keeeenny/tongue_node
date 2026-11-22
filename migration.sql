@@ -43,8 +43,6 @@ INSERT INTO users (nickname, age, city) VALUES
 ('Jackie Chan', 70, 'Hong Kong'),
 ('Chris Bumstead', 30, 'Canada');
 
--- Le API dovranno consentire l’inserimento, la modifica e la cancellazione
--- di un post con una caratteristica: un titolo, data di inserimento.
 
 INSERT INTO posts (user_id, title, published_at) VALUES 
 (1, 'I will be back', '2026-03-24 08:00:00'),   

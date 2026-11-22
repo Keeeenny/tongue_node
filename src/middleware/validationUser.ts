@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { validateNumber } from "../utils/validators";
 import { checkString, checkNumber } from "./validationHelpers";
 import { UserFields } from "../utils/types";
-import { AppError } from "../errors/AppError";
+import { AppError, badRequest } from "../errors/AppError";
 
 const MIN_AGE = 16;
 const MAX_AGE = 120;
@@ -18,11 +18,8 @@ export const validateCreateUser = (
   res: Response,
   next: NextFunction,
 ): void => {
-  if (!req.body ||!req.body.nickname || !req.body.age || !req.body.city) {
-    const err: any = new Error("All fields are required.");
-    err.statusCode = 400;
-    throw err;
-    throw new AppError(400, "All fields are required.")
+  if (!req.body || !req.body.nickname || !req.body.age || !req.body.city) {
+    throw badRequest("All fields are required.")
   }
   validateUserFields(req.body, USER_ALLOWED_FIELDS);
   checkAge(req.body.age);
@@ -62,11 +59,7 @@ function checkAge(value: number): void {
   const age = validateNumber(value);
 
   if (age < MIN_AGE || age > MAX_AGE) {
-    const err: any = new Error(
-      `Bad request: Age must be between ${MIN_AGE} and ${MAX_AGE}`,
-    );
-    err.statusCode = 400;
-    throw err;
+    throw badRequest(`Bad request: Age must be between ${MIN_AGE} and ${MAX_AGE}`)
   }
 }
 
@@ -79,18 +72,14 @@ function validateUserFields(
     typeof bodyData !== "object" ||
     Object.keys(bodyData).length === 0
   ) {
-    const err: any = new Error("Bad request: Request body is missing or empty");
-    err.statusCode = 400;
-    throw err;
+    throw badRequest("Bad request: Request body is missing or empty")
   }
 
   const keys = Object.keys(bodyData);
 
   for (const property of keys) {
     if (!allowedFields.includes(property)) {
-      const err: any = new Error(`Bad request: Invalid field '${property}'`);
-      err.statusCode = 400;
-      throw err;
+      throw badRequest(`Bad request: Invalid field '${property}'`)
     }
 
     if (property === UserFields.NICKNAME) {

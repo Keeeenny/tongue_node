@@ -5,11 +5,11 @@ import app from "../appTest";
 import { postRepository } from "../repositories/postRepository";
 import { userRepository } from "../repositories/userRepository";
 
-// Errore finto che si comporta come quello di MySQL: ha una proprietà `code`
+// Fake MySQL Error
 const dbError = (code: string) =>
   Object.assign(new Error(`mysql: ${code}`), { code });
 
-describe("Casi di errore", () => {
+describe.only("Error cases", () => {
   let postCreate: sinon.SinonStub;
   let postPatch: sinon.SinonStub;
   let postDelete: sinon.SinonStub;
@@ -18,8 +18,7 @@ describe("Casi di errore", () => {
   let userDelete: sinon.SinonStub;
 
   beforeEach(() => {
-    // Nessun test tocca il DB vero: i repository sono finti e di base rispondono "tutto ok".
-    // Nei singoli test cambio la risposta per simulare l'errore che voglio provare.
+
     postCreate = sinon.stub(postRepository, "create").resolves(1);
     postPatch = sinon.stub(postRepository, "patch").resolves(true);
     postDelete = sinon.stub(postRepository, "delete").resolves(true);
@@ -29,19 +28,19 @@ describe("Casi di errore", () => {
   });
 
   afterEach(() => {
-    sinon.restore(); // rimette a posto tutti gli stub
+    sinon.restore();
   });
 
   // ---------------------------------------------------------------
-  // 400 - richieste non valide (il repository non deve nemmeno essere chiamato)
+  // 400
   // ---------------------------------------------------------------
-  describe("POST /posts non valida -> 400", () => {
+  describe("invalid POST /posts -> 400", () => {
     const cases: [string, unknown][] = [
-      ["senza body", undefined],
-      ["senza title", { user_id: 1 }],
-      ["senza user_id", { title: "Ciao" }],
-      ["user_id non numerico", { user_id: "abc", title: "Ciao" }],
-      ["campo non ammesso (id)", { user_id: 1, title: "Ciao", id: 99 }],
+      ["no body", undefined],
+      ["missing title", { user_id: 1 }],
+      ["missing user_id", { title: "Hello" }],
+      ["non-numeric user_id", { user_id: "abc", title: "Hello" }],
+      ["disallowed field (id)", { user_id: 1, title: "Hello", id: 99 }],
     ];
 
     cases.forEach(([name, body]) => {
@@ -53,13 +52,13 @@ describe("Casi di errore", () => {
     });
   });
 
-  describe("PATCH /posts/:id non valida -> 400", () => {
+  describe("invalid PATCH /posts/:id -> 400", () => {
     const cases: [string, string, unknown][] = [
-      ["id non numerico", "/posts/abc", { title: "x" }],
-      ["id negativo", "/posts/-1", { title: "x" }],
-      ["body vuoto", "/posts/1", {}],
-      ["campo non ammesso (user_id)", "/posts/1", { user_id: 3 }],
-      ["title non stringa", "/posts/1", { title: 123 }],
+      ["non-numeric id", "/posts/abc", { title: "x" }],
+      ["negative id", "/posts/-1", { title: "x" }],
+      ["empty body", "/posts/1", {}],
+      ["disallowed field (user_id)", "/posts/1", { user_id: 3 }],
+      ["title is not a string", "/posts/1", { title: 123 }],
     ];
 
     cases.forEach(([name, url, body]) => {
@@ -71,7 +70,7 @@ describe("Casi di errore", () => {
     });
   });
 
-  describe("DELETE /posts/:id non valida -> 400", () => {
+  describe("invalid DELETE /posts/:id -> 400", () => {
     ["abc", "-1", "0"].forEach((id) => {
       it(`id = ${id}`, async () => {
         const res = await request(app).delete(`/posts/${id}`);
@@ -81,17 +80,17 @@ describe("Casi di errore", () => {
     });
   });
 
-  describe("POST /users non valida -> 400", () => {
-    const ok = { nickname: "Ken", age: 30, city: "Milano" };
+  describe("invalid POST /users -> 400", () => {
+    const ok = { nickname: "Ken", age: 30, city: "Milan" };
     const cases: [string, unknown][] = [
-      ["senza body", undefined],
-      ["senza nickname", { age: 30, city: "Milano" }],
-      ["senza city", { nickname: "Ken", age: 30 }],
-      ["età sotto il minimo (15)", { ...ok, age: 15 }],
-      ["età sopra il massimo (121)", { ...ok, age: 121 }],
-      ["età non numerica", { ...ok, age: "abc" }],
-      ["city vuota", { ...ok, city: "" }],
-      ["campo non ammesso (id)", { ...ok, id: 5 }],
+      ["no body", undefined],
+      ["missing nickname", { age: 30, city: "Milan" }],
+      ["missing city", { nickname: "Ken", age: 30 }],
+      ["age below minimum (15)", { ...ok, age: 15 }],
+      ["age above maximum (121)", { ...ok, age: 121 }],
+      ["non-numeric age", { ...ok, age: "abc" }],
+      ["empty city", { ...ok, city: "" }],
+      ["disallowed field (id)", { ...ok, id: 5 }],
     ];
 
     cases.forEach(([name, body]) => {
@@ -103,12 +102,12 @@ describe("Casi di errore", () => {
     });
   });
 
-  describe("PATCH /users/:id non valida -> 400", () => {
+  describe("invalid PATCH /users/:id -> 400", () => {
     const cases: [string, string, unknown][] = [
-      ["id non numerico", "/users/abc", { city: "Roma" }],
-      ["body vuoto", "/users/1", {}],
-      ["età sotto il minimo", "/users/1", { age: 15 }],
-      ["campo non ammesso (id)", "/users/1", { id: 5 }],
+      ["non-numeric id", "/users/abc", { city: "Rome" }],
+      ["empty body", "/users/1", {}],
+      ["age below minimum", "/users/1", { age: 15 }],
+      ["disallowed field (id)", "/users/1", { id: 5 }],
     ];
 
     cases.forEach(([name, url, body]) => {
@@ -120,26 +119,26 @@ describe("Casi di errore", () => {
     });
   });
 
-  describe("DELETE /users/:id non valida -> 400", () => {
-    it("id non numerico", async () => {
+  describe("invalid DELETE /users/:id -> 400", () => {
+    it("non-numeric id", async () => {
       const res = await request(app).delete("/users/abc");
       expect(res.statusCode).to.equal(400);
       expect(userDelete.called).to.equal(false);
     });
   });
 
-  it("JSON malformato -> 400", async () => {
+  it("malformed JSON -> 400", async () => {
     const res = await request(app)
       .post("/users")
       .set("Content-Type", "application/json")
-      .send("{ questo non è json");
+      .send("{ this is not json");
     expect(res.statusCode).to.equal(400);
   });
 
   // ---------------------------------------------------------------
-  // 404 - risorsa inesistente (il repository risponde "nessuna riga toccata")
+  // 404
   // ---------------------------------------------------------------
-  describe("risorsa inesistente -> 404", () => {
+  describe("non-existent resource -> 404", () => {
     it("PATCH /posts/9999", async () => {
       postPatch.resolves(false);
       const res = await request(app).patch("/posts/9999").send({ title: "x" });
@@ -154,7 +153,7 @@ describe("Casi di errore", () => {
 
     it("PATCH /users/9999", async () => {
       userPatch.resolves(false);
-      const res = await request(app).patch("/users/9999").send({ city: "Roma" });
+      const res = await request(app).patch("/users/9999").send({ city: "Rome" });
       expect(res.statusCode).to.equal(404);
     });
 
@@ -166,46 +165,46 @@ describe("Casi di errore", () => {
   });
 
   // ---------------------------------------------------------------
-  // 409 / 422 - errori che arrivano dal database
+  // 409 / 422
   // ---------------------------------------------------------------
-  describe("errori del database", () => {
-    it("POST /users con nickname già esistente -> 409", async () => {
+  describe("database errors", () => {
+    it("POST /users with an existing nickname -> 409", async () => {
       userCreate.rejects(dbError("ER_DUP_ENTRY"));
       const res = await request(app)
         .post("/users")
-        .send({ nickname: "Ken", age: 30, city: "Milano" });
+        .send({ nickname: "Ken", age: 30, city: "Milan" });
       expect(res.statusCode).to.equal(409);
     });
 
-    it("PATCH /users/:id con nickname già esistente -> 409", async () => {
+    it("PATCH /users/:id with an existing nickname -> 409", async () => {
       userPatch.rejects(dbError("ER_DUP_ENTRY"));
       const res = await request(app).patch("/users/1").send({ nickname: "Ken" });
       expect(res.statusCode).to.equal(409);
     });
 
-    it("POST /posts con user_id inesistente -> 422", async () => {
+    it("POST /posts with a non-existent user_id -> 422", async () => {
       postCreate.rejects(dbError("ER_NO_REFERENCED_ROW_2"));
       const res = await request(app)
         .post("/posts")
-        .send({ user_id: 9999, title: "Ciao" });
+        .send({ user_id: 9999, title: "Hello" });
       expect(res.statusCode).to.equal(422);
     });
   });
 
   // ---------------------------------------------------------------
-  // 500 - errore inatteso: al client solo un messaggio generico
+  // 500
   // ---------------------------------------------------------------
-  it("errore inatteso -> 500 senza esporre i dettagli", async () => {
-    sinon.stub(console, "error"); // evito il rumore nel terminale
+  it("unexpected error -> 500 without exposing details", async () => {
+    sinon.stub(console, "error"); // avoid noise in the terminal
     sinon.stub(console, "log");
-    postCreate.rejects(new Error("password=segreto host=db.interno"));
+    postCreate.rejects(new Error("password=secret host=internal.db"));
 
     const res = await request(app)
       .post("/posts")
-      .send({ user_id: 1, title: "Ciao" });
+      .send({ user_id: 1, title: "Hello" });
 
     expect(res.statusCode).to.equal(500);
     expect(res.body.message.toLowerCase()).to.equal("internal server error");
-    expect(JSON.stringify(res.body)).to.not.include("segreto");
+    expect(JSON.stringify(res.body)).to.not.include("secret");
   });
 });

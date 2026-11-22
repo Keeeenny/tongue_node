@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { checkString, checkNumber } from "./validationHelpers";
 import { PostFields } from "../utils/types";
+import { badRequest } from "../errors/AppError";
 
 
 const POST_ALLOWED_FIELDS_CREATE = [
@@ -20,9 +21,7 @@ export const validateCreatePost = (
   next: NextFunction,
 ): void => {
   if (!req.body || !req.body.user_id || !req.body.title) {
-    const err: any = new Error("All fields are required.");
-    err.statusCode = 400;
-    throw err;
+    throw badRequest("All fields are required.")
   }
 
   validatePostFields(req.body, POST_ALLOWED_FIELDS_CREATE);
@@ -64,18 +63,14 @@ function validatePostFields(
     typeof bodyData !== "object" ||
     Object.keys(bodyData).length === 0
   ) {
-    const err: any = new Error("Bad request: Request body is missing or empty");
-    err.statusCode = 400;
-    throw err;
+    throw badRequest("Bad request: Request body is missing or empty")
   }
 
   const keys = Object.keys(bodyData);
 
   for (const property of keys) {
     if (!allowedFields.includes(property)) {
-      const err: any = new Error(`Bad request: Invalid field '${property}'`);
-      err.statusCode = 400;
-      throw err;
+      throw badRequest(`Bad request: Invalid field '${property}'`)
     }
 
     if (property === PostFields.USER_ID) {

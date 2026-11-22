@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { sendResponse } from "../responses/responseHandler";
-import { AppError } from "../errors/AppError";
+import { AppError, conflict, badRequest } from "../errors/AppError";
 
 // export const errorHandler = (
 //   err: any,
@@ -36,15 +36,16 @@ import { AppError } from "../errors/AppError";
 // src/middleware/errorHandler.ts
 
 
-// Errori MySQL noti -> errori HTTP
+
 const mapDbError = (err: any): AppError | null => {
   switch (err?.code) {
     case "ER_DUP_ENTRY":
-      return new AppError(409, "Resource already exists");
+      return conflict("Resource already exists")
     case "ER_NO_REFERENCED_ROW_2":
       return new AppError(422, "Referenced resource does not exist");
     case "ER_DATA_TOO_LONG":
       return new AppError(400, "A field exceeds its maximum length");
+      return badRequest("A field exceeds its maximum length");
     default:
       return null;
   }

@@ -17,11 +17,11 @@ const pool: Pool = mysql.createPool({
 const connection = async () => {
   try {
     const connection = await pool.getConnection();
-    console.log("✅ Connected to the MySQL database via Pool.");
+    console.log("Connected to the MySQL database via Pool.");
 
     connection.release();
   } catch (err) {
-    console.error("❌ Database connection error:", err);
+    console.error("Database connection error:", err);
   }
 };
 

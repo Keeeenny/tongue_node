@@ -7,7 +7,7 @@ import { userRepository } from "../repositories/userRepository";
 import { postRepository } from "../repositories/postRepository";
 import { exec } from "node:child_process";
 
-describe.only("Various Test", () => {
+describe("Various Test", () => {
   const createPayload = {
     user_id: 144,
     title: "My First Post",

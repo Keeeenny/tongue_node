@@ -3,6 +3,7 @@ import { userRepository } from "../repositories/userRepository";
 import { UserFields, Id } from "../utils/types";
 import { sendResponse } from "../responses/responseHandler";
 import { validateNumber } from "../utils/validators";
+import { notFound } from "../errors/AppError";
 
 export const getUsers = async (
   req: Request,
@@ -21,12 +22,6 @@ export const createUser = async (
 
   const userId = await userRepository.create(nickname, age, city);
 
-  if (!userId) {
-    const err: any = new Error("Failed to create the user");
-    err.statusCode = 500;
-    throw err;
-  }
-
   sendResponse(res, 201, "User created successfully", { id: userId });
   return;
 };
@@ -40,8 +35,6 @@ export const patchUser = async (
   const updates = [];
   const values = [];
 
-  await doUserExists(id);
-
   for (const key in bodyData) {
     updates.push(`${key} = ?`);
     let value = bodyData[key];
@@ -52,12 +45,10 @@ export const patchUser = async (
     values.push(value);
   }
 
-  const userId = await userRepository.patch(id, updates, values);
+  const updated = await userRepository.patch(id, updates, values);
 
-  if (!userId) {
-    const err: any = new Error("Failed to update the user");
-    err.statusCode = 500;
-    throw err;
+  if (!updated) {
+    throw notFound("User")
   }
 
   sendResponse(res, 200, "User updated successfully");
@@ -70,37 +61,13 @@ export const deleteUser = async (
 ): Promise<Response | void> => {
   const id: Id = validateNumber(req.params.id);
 
-  await doUserExists(id);
+  const deleted = await userRepository.delete(id);
 
-  const isDeleted = await userRepository.delete(id);
-
-  if (!isDeleted) {
-    const err: any = new Error("Failed to delete the user");
-    err.statusCode = 500;
-    throw err;
+  if (!deleted) {
+    throw notFound("User")
   }
 
   sendResponse(res, 200, "User deleted successfully");
   return;
 };
 
-async function isNicknameFree(nickname: string): Promise<void> {
-  const nameToCheck = await userRepository.findByField(
-    UserFields.NICKNAME,
-    nickname,
-  );
-  if (nameToCheck) {
-    const err: any = new Error(`Nickname already taken`);
-    err.statusCode = 409;
-    throw err;
-  }
-}
-
-async function doUserExists(id: number): Promise<void> {
-  const user = await userRepository.findById(id);
-  if (!user) {
-    const err: any = new Error(`User does not exist.`);
-    err.statusCode = 404;
-    throw err;
-  }
-}
