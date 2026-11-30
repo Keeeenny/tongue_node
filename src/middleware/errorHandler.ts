@@ -61,13 +61,15 @@ export const errorHandler = (
     err instanceof AppError ? err : mapDbError(err) ?? null;
 
   if (appErr) {
-    sendResponse(res, appErr.statusCode, appErr.message);
+    console.error("Status code: ", appErr.statusCode, "messagge: ", appErr.message);
+    sendResponse(res, appErr.statusCode,appErr.message);
     return;
   }
 
   // Errori di body-parser (JSON malformato, payload troppo grande)
   const status = (err as any)?.status;
   if (status === 400 || status === 413) {
+    console.error(status, "Invalid request body");
     sendResponse(res, status, "Invalid request body");
     return;
   }

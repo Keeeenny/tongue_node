@@ -1,5 +1,4 @@
 import { assert, expect } from "chai";
-import sinon from "sinon";
 import app from "../appTest";
 import request from "supertest";
 
@@ -14,6 +13,15 @@ describe("postController", () => {
   const updateTitlePayload = {
     title: "A better title",
   };
+
+  before(async () => {
+  const res = await request(app).get("/posts");
+  for (const post of res.body.data) {
+    if (post.title === createPayload.title) {
+      await request(app).delete(`/posts/${post.id}`);
+    }
+  }
+});
 
   afterEach(async () => {
     const response = await request(app).get("/posts");

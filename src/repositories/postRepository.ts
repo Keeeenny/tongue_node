@@ -5,7 +5,7 @@ import { Post, Id } from "../utils/types";
 class PostRepository extends BaseRepository<Post> {
   protected tableName = "posts";
 
-  async create(user_id: number, title: string): Promise<number> {
+  async create(user_id: Id, title: string): Promise<number> {
     const sql = `INSERT INTO ${this.tableName} (user_id, title) VALUES (?, ?)`;
     const [result]: any = await dbPool.execute(sql, [user_id, title]);
 

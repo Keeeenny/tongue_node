@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { userRepository } from "../repositories/userRepository";
-import { UserFields, Id } from "../utils/types";
+import { Id } from "../utils/types";
 import { sendResponse } from "../responses/responseHandler";
 import { validateNumber } from "../utils/validators";
 import { notFound } from "../errors/AppError";

@@ -23,6 +23,17 @@ describe("UserController", () => {
     city: "Milano",
   };
 
+  const testNicknames = [createPayload.nickname, updateNicknamePayload.nickname]
+
+  before(async () => {
+    const res = await request(app).get("/users")
+    for (const user of res.body.data) {
+      if (testNicknames.includes(user.nickname)) {
+        await request(app).delete(`/users/${user.id}`)
+      }
+    }
+  });
+
   afterEach(async () => {
     const response = await request(app).get("/users");
     console.log("\n--- Actual DB state ---");

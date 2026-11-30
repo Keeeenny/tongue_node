@@ -18,8 +18,14 @@ export const validateCreateUser = (
   res: Response,
   next: NextFunction,
 ): void => {
-  if (!req.body || !req.body.nickname || !req.body.age || !req.body.city) {
-    throw badRequest("All fields are required.")
+  if (
+    !req.body ||
+    !req.body.nickname ||
+    req.body.age === undefined ||
+    req.body.age === null ||
+    !req.body.city
+  ) {
+    throw badRequest("All fields are required.");
   }
   validateUserFields(req.body, USER_ALLOWED_FIELDS);
   checkAge(req.body.age);
@@ -59,7 +65,9 @@ function checkAge(value: number): void {
   const age = validateNumber(value);
 
   if (age < MIN_AGE || age > MAX_AGE) {
-    throw badRequest(`Bad request: Age must be between ${MIN_AGE} and ${MAX_AGE}`)
+    throw badRequest(
+      `Bad request: Age must be between ${MIN_AGE} and ${MAX_AGE}`,
+    );
   }
 }
 
@@ -72,14 +80,14 @@ function validateUserFields(
     typeof bodyData !== "object" ||
     Object.keys(bodyData).length === 0
   ) {
-    throw badRequest("Bad request: Request body is missing or empty")
+    throw badRequest("Bad request: Request body is missing or empty");
   }
 
   const keys = Object.keys(bodyData);
 
   for (const property of keys) {
     if (!allowedFields.includes(property)) {
-      throw badRequest(`Bad request: Invalid field '${property}'`)
+      throw badRequest(`Bad request: Invalid field '${property}'`);
     }
 
     if (property === UserFields.NICKNAME) {

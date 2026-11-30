@@ -9,7 +9,7 @@ import { userRepository } from "../repositories/userRepository";
 const dbError = (code: string) =>
   Object.assign(new Error(`mysql: ${code}`), { code });
 
-describe.only("Error cases", () => {
+describe("Error cases", () => {
   let postCreate: sinon.SinonStub;
   let postPatch: sinon.SinonStub;
   let postDelete: sinon.SinonStub;
