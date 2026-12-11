@@ -1,30 +1,31 @@
 import { Router } from "express";
 //Controller
-import * as userController from "./controllers/userController";
-import * as postController from "./controllers/postController";
-import * as interactionController from "./controllers/interactionController"
+import * as user from "./controllers/userController";
+import * as post from "./controllers/postController";
+import * as interaction from "./controllers/interactionController"
 //Middleware
-import * as validationUser from "./middleware/validationUser"
-import * as validationPost from "./middleware/validationPost"
-import * as validationInteraction from "./middleware/validationInteraction"
+import * as validateUser from "./middleware/validationUser"
+import * as validatePost from "./middleware/validationPost"
+import * as validateInteractoin from "./middleware/validationInteraction"
 
 const router = Router();
 
 //User
-router.get("/users", userController.getUsers);
-router.post("/users", validationUser.validateCreateUser, userController.createUser);
-router.patch("/users/:id", validationUser.validatePatchUser, userController.patchUser);
-router.delete("/users/:id", validationUser.validateDeleteUser, userController.deleteUser);
+router.get("/users", user.getUsers);
+router.post("/users", validateUser.create, user.create);
+router.patch("/users/:id", validateUser.patch, user.patch);
+router.delete("/users/:id", validateUser.remove, user.remove);
 //Post
-router.get("/posts", postController.getPosts);
-router.post("/posts", validationPost.validateCreatePost, postController.createPost);
-router.patch("/posts/:id", validationPost.validatePatchPost, postController.patchPost);
-router.delete("/posts/:id", validationPost.validateDeletePost, postController.deletePost);
+router.get("/posts", post.getPosts);
+router.get("/posts/stats", validatePost.getStats, post.getStats);
+router.post("/posts", validatePost.create, post.create);
+router.patch("/posts/:id", validatePost.patch, post.patch);
+router.delete("/posts/:id", validatePost.remove, post.remove);
 //Interaction
-router.get("/interactions", interactionController.getInteractions);
-router.post("/interactions", validationInteraction.validateCreateInteraction, interactionController.createInteraction);
-router.patch("/interactions/:id", validationInteraction.validatePatchInteraction, interactionController.patchInteraction)
-router.delete("/interactions/:id", validationInteraction.validateDeleteInteraction, interactionController.deleteInteraction);
+router.get("/interactions", interaction.getInteractions);
+router.post("/interactions", validateInteractoin.create, interaction.create);
+router.patch("/interactions/:id", validateInteractoin.patch, interaction.patch)
+router.delete("/interactions/:id", validateInteractoin.remove, interaction.remove);
 
 export default router;
 

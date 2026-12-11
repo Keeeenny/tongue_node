@@ -19,7 +19,7 @@ export const getInteractions = async (
   );
 };
 
-export const createInteraction = async (
+export const create = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {
@@ -43,7 +43,7 @@ export const createInteraction = async (
   return;
 };
 
-export const patchInteraction = async (
+export const patch = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {
@@ -60,7 +60,7 @@ export const patchInteraction = async (
   return;
 };
 
-export const deleteInteraction = async (
+export const remove = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {

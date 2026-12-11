@@ -4,7 +4,7 @@ import app from "../appTest";
 import request from "supertest";
 import { Id } from "../utils/types";
 
-describe.only("interactionController", () => {
+describe("interactionController", () => {
   let commentId: Id;
   let likeId: Id;
 

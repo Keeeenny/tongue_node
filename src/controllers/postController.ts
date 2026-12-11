@@ -14,7 +14,17 @@ export const getPosts = async (
   return sendResponse(res, 200, "Posts retrieved successfully", posts);
 };
 
-export const createPost = async (
+export const getStats = async (
+  req: Request,
+  res: Response,
+): Promise<Response | void> => {
+  console.log("controller")
+  const stats = await postRepository.getStats();
+
+  return sendResponse(res, 200, "Posts retrieved successfully");
+}
+
+export const create = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {
@@ -25,7 +35,7 @@ export const createPost = async (
   return;
 };
 
-export const patchPost = async (
+export const patch = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {
@@ -42,7 +52,7 @@ export const patchPost = async (
   return;
 };
 
-export const deletePost = async (
+export const remove = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {

@@ -14,7 +14,7 @@ export const getUsers = async (
   return sendResponse(res, 200, "Users retrieved successfully", users);
 };
 
-export const createUser = async (
+export const create = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {
@@ -26,7 +26,7 @@ export const createUser = async (
   return;
 };
 
-export const patchUser = async (
+export const patch = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {
@@ -55,7 +55,7 @@ export const patchUser = async (
   return;
 };
 
-export const deleteUser = async (
+export const remove = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {

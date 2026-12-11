@@ -13,7 +13,7 @@ const INTERACTION_ALLOWED_FIELDS_CREATE = [
 
 const INTERACTION_ALLOWED_FIELDS_PATCH = [InteractionFields.CONTENT];
 
-export const validateCreateInteraction = (
+export const create = (
   req: Request,
   res: Response,
   next: NextFunction,
@@ -25,7 +25,7 @@ export const validateCreateInteraction = (
   next();
 };
 
-export const validatePatchInteraction = (
+export const patch = (
   req: Request,
   res: Response,
   next: NextFunction,
@@ -42,7 +42,7 @@ export const validatePatchInteraction = (
   next();
 };
 
-export const validateDeleteInteraction = (
+export const remove = (
   req: Request,
   res: Response,
   next: NextFunction,

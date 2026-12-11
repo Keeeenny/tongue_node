@@ -1,13 +1,29 @@
 import { Request, Response, NextFunction } from "express";
 import { checkString, checkNumber } from "./validationHelpers";
 import { PostFields } from "../utils/types";
+import { UserFields } from "../utils/types";
+import { InteractionFields } from "../utils/types";
 import { badRequest } from "../errors/AppError";
 
 const POST_ALLOWED_FIELDS_CREATE = [PostFields.USER_ID, PostFields.TITLE];
-
 const POST_ALLOWED_FIELDS_PATCH = [PostFields.TITLE];
+const STATS_ALLOWED_FIELDS = [PostFields.CREATED_AT, UserFields.CITY, InteractionFields.CREATED_AT]
 
-export const validateCreatePost = (
+export const getStats = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void => {
+  //
+  //
+  //
+  const data = req.body
+  console.log("validation")
+  console.log(data)
+  next()
+};
+
+export const create = (
   req: Request,
   res: Response,
   next: NextFunction,
@@ -26,7 +42,7 @@ export const validateCreatePost = (
   next();
 };
 
-export const validatePatchPost = (
+export const patch = (
   req: Request,
   res: Response,
   next: NextFunction,
@@ -40,7 +56,7 @@ export const validatePatchPost = (
   next();
 };
 
-export const validateDeletePost = (
+export const remove = (
   req: Request,
   res: Response,
   next: NextFunction,
@@ -62,6 +78,8 @@ function validatePostFields(
   ) {
     throw badRequest("Bad request: Request body is missing or empty");
   }
+
+  // function
 
   const keys = Object.keys(bodyData);
 

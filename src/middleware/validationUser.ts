@@ -13,7 +13,7 @@ const USER_ALLOWED_FIELDS = [
   UserFields.CITY,
 ];
 
-export const validateCreateUser = (
+export const create = (
   req: Request,
   res: Response,
   next: NextFunction,
@@ -33,7 +33,7 @@ export const validateCreateUser = (
   next();
 };
 
-export const validatePatchUser = (
+export const patch = (
   req: Request,
   res: Response,
   next: NextFunction,
@@ -50,7 +50,7 @@ export const validatePatchUser = (
   next();
 };
 
-export const validateDeleteUser = (
+export const remove = (
   req: Request,
   res: Response,
   next: NextFunction,
