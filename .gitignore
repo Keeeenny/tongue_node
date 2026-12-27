@@ -1,5 +1,16 @@
+
+
 # dependencies
 node_modules/
 
+# build output
+dist/
+build/
+
+# env
 .env
-repomixgit
+.env.*
+!.env.example
+
+# generated
+repomix-output.xml

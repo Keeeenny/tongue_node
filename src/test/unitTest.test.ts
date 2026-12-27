@@ -13,18 +13,20 @@ import path from "node:path";
 // Filtrare i post per Data WHERE
 // Filtrare le interazioni aggregate per città e data interazione
 
+type SqlParam = string | number | boolean | Date | Buffer | null;
+
 const subClauses: string[] = [];
-const subParams: unknown[] = [];
+const subParams: SqlParam[] = [];
 
 const outerClauses: string[] = [];
-const outerParams: unknown[] = [];
+const outerParams: SqlParam[] = [];
 
 // Simulated flags/values before wiring real request inputs
 const hasInteractionDate = true;
 const hasInteractionCity = true;
 const hasPostDate = true;
 
-//when interacxtion
+//when interaction
 if (hasInteractionDate) {
   subClauses.push("i.created_at > ?");
   subParams.push("2026-01-22");
@@ -36,7 +38,7 @@ if (hasInteractionCity) {
 }
 //when post
 if (hasPostDate) {
-  outerClauses.push("DATE_FORMAT(p.created_at, '%Y-%m-%d') >= ?");
+  outerClauses.push("p.created_at >= ?");
   outerParams.push("2022-02-28");
 }
 
@@ -60,58 +62,23 @@ ${outerWhere}
 GROUP BY p.id, p.title, i.city, i.type
 `;
 
+
 describe.only("Query Lab", () => {
-
   // Completed query
-  // it("Should run query from queryLab.sql and print rows", async () => {
-  //   const [rows] = await dbPool.execute<RowDataPacket[]>(fullSql, []);
-
-  //   console.log("\n--- Query lab result ---");
-  //   console.table(rows);
-
-  //   expect(Array.isArray(rows)).to.be.true;
-  // });
-
-  const filters = {
-    a: "ciao"
-  }
 
   it("Should try the post getStats", async () => {
-    const response = await request(app).get(`/posts/stats`).send(filters);
-
+    const response = await request(app).get(
+      `/posts/stats?postDate=2022-02-28&postDateFilter=after&intDate=2026-01-22&intDateFilter=after&intCity=Thal`,
+    );
+    
+    console.table(response.body.data);
 
     expect(response.statusCode).to.be.equal(200);
   });
 
 
   after(async () => {
-    // Close pool if Mocha hangs after the test finishes
     await dbPool.end();
   });
 });
 
-// function loadSqlFile(relativePathFromSrcTest: string): string {
-//   const fullPath = path.join(__dirname, relativePathFromSrcTest);
-//   return fs.readFileSync(fullPath, "utf8").trim();
-// }
-
-// class QueryLabRepository {
-//   async runSqlFile(
-//     sqlFileName: string,
-//     params: any[] = [],
-//   ): Promise<RowDataPacket[]> {
-//     const sql = loadSqlFile(sqlFileName);
-//     const [rows] = await dbPool.execute<RowDataPacket[]>(sql, params);
-//     return rows;
-//   }
-// }
-// describe.only("Query Lab", () => {
-//   const repo = new QueryLabRepository();
-
-//   it("Should run query from queryLab.sql and print rows", async () => {
-//     const rows = await repo.runSqlFile("./prova.sql");
-
-//     console.log("\n--- Query lab result ---");
-//     console.table(rows);
-//   });
-// });

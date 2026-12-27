@@ -6,7 +6,11 @@ import * as interaction from "./controllers/interactionController"
 //Middleware
 import * as validateUser from "./middleware/validationUser"
 import * as validatePost from "./middleware/validationPost"
-import * as validateInteractoin from "./middleware/validationInteraction"
+import * as validateInteraction from "./middleware/validationInteraction"
+import * as validateStats from "./middleware/validationStats"
+
+
+
 
 const router = Router();
 
@@ -17,15 +21,15 @@ router.patch("/users/:id", validateUser.patch, user.patch);
 router.delete("/users/:id", validateUser.remove, user.remove);
 //Post
 router.get("/posts", post.getPosts);
-router.get("/posts/stats", validatePost.getStats, post.getStats);
+router.get("/posts/stats", validateStats.getStats, post.getStats);
 router.post("/posts", validatePost.create, post.create);
 router.patch("/posts/:id", validatePost.patch, post.patch);
 router.delete("/posts/:id", validatePost.remove, post.remove);
 //Interaction
 router.get("/interactions", interaction.getInteractions);
-router.post("/interactions", validateInteractoin.create, interaction.create);
-router.patch("/interactions/:id", validateInteractoin.patch, interaction.patch)
-router.delete("/interactions/:id", validateInteractoin.remove, interaction.remove);
+router.post("/interactions", validateInteraction.create, interaction.create);
+router.patch("/interactions/:id", validateInteraction.patch, interaction.patch)
+router.delete("/interactions/:id", validateInteraction.remove, interaction.remove);
 
 export default router;
 

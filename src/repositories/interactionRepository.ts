@@ -1,11 +1,15 @@
 import dbPool from "../database/connection";
 import { BaseRepository } from "./baseRepository";
 import {
-  Interaction,
   Id,
-  InteractionType,
   InteractionParam,
-} from "../utils/types";
+} from "../types/types";
+import {
+  Interaction
+} from "../types/interfaces";
+import {
+  InteractionType,
+} from "../types/enums";
 
 class InteractionRepository extends BaseRepository<Interaction> {
   protected tableName = "interactions";

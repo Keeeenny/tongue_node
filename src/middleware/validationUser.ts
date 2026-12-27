@@ -1,8 +1,13 @@
 import { Request, Response, NextFunction } from "express";
 import { validateNumber } from "../utils/validators";
-import { checkString, checkNumber } from "./validationHelpers";
-import { UserFields } from "../utils/types";
+import {
+  checkString,
+  checkNumber,
+  checkAllowedFields,
+} from "./validationHelpers";
+import { UserFields } from "../types/enums";
 import { AppError, badRequest } from "../errors/AppError";
+import { REFUSED } from "node:dns";
 
 const MIN_AGE = 16;
 const MAX_AGE = 120;
@@ -18,6 +23,7 @@ export const create = (
   res: Response,
   next: NextFunction,
 ): void => {
+  const bodyData = req.body;
   if (
     !req.body ||
     !req.body.nickname ||
@@ -27,7 +33,8 @@ export const create = (
   ) {
     throw badRequest("All fields are required.");
   }
-  validateUserFields(req.body, USER_ALLOWED_FIELDS);
+  checkAllowedFields(bodyData, USER_ALLOWED_FIELDS);
+  checkValues(bodyData);
   checkAge(req.body.age);
 
   next();
@@ -42,7 +49,8 @@ export const patch = (
   const id = req.params.id;
 
   checkNumber(id, UserFields.ID);
-  validateUserFields(bodyData, USER_ALLOWED_FIELDS);
+  checkAllowedFields(bodyData, USER_ALLOWED_FIELDS);
+  checkValues(bodyData);
   if (req.body.age !== undefined) {
     checkAge(req.body.age);
   }
@@ -71,33 +79,14 @@ function checkAge(value: number): void {
   }
 }
 
-function validateUserFields(
-  bodyData: Record<string, unknown>,
-  allowedFields: string[],
-): void {
-  if (
-    !bodyData ||
-    typeof bodyData !== "object" ||
-    Object.keys(bodyData).length === 0
-  ) {
-    throw badRequest("Bad request: Request body is missing or empty");
+function checkValues(bodyData: Record<string, unknown>): void {
+  if (UserFields.AGE in bodyData) {
+    checkNumber(bodyData[UserFields.AGE], UserFields.AGE);
   }
-
-  const keys = Object.keys(bodyData);
-
-  for (const property of keys) {
-    if (!allowedFields.includes(property)) {
-      throw badRequest(`Bad request: Invalid field '${property}'`);
-    }
-
-    if (property === UserFields.NICKNAME) {
-      checkString(bodyData[property], UserFields.NICKNAME);
-    }
-    if (property === UserFields.AGE) {
-      checkNumber(bodyData[property], UserFields.AGE);
-    }
-    if (property === UserFields.CITY) {
-      checkString(bodyData[property], UserFields.CITY);
-    }
+  if (UserFields.NICKNAME in bodyData) {
+    checkString(bodyData[UserFields.NICKNAME], UserFields.NICKNAME);
+  }
+  if (UserFields.CITY in bodyData) {
+    checkString(bodyData[UserFields.CITY], UserFields.CITY);
   }
 }

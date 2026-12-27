@@ -1,4 +1,4 @@
-import { Id } from "./types";
+import { Id } from "../types/types";
 
 
 export const validateString = (value: unknown): value is string => {

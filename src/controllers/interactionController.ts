@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { interactionRepository } from "../repositories/interactionRepository";
-import { Id, InteractionParam } from "../utils/types";
+import { Id, InteractionParam } from "../types/types";
 import { sendResponse } from "../responses/responseHandler";
 import { validateNumber } from "../utils/validators";
 import { notFound } from "../errors/AppError";

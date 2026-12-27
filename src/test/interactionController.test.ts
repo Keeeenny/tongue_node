@@ -2,7 +2,7 @@ import { assert, expect } from "chai";
 import sinon from "sinon";
 import app from "../appTest";
 import request from "supertest";
-import { Id } from "../utils/types";
+import { Id } from "../types/types";
 
 describe("interactionController", () => {
   let commentId: Id;

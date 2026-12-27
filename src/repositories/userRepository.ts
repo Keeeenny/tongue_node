@@ -1,6 +1,7 @@
 import dbPool from "../database/connection";
 import { BaseRepository } from "./baseRepository";
-import { User, Id } from "../utils/types";
+import { User } from "../types/interfaces";
+import { Id } from "../types/types";
 
 class UserRepository extends BaseRepository<User> {
   protected tableName = "users";
