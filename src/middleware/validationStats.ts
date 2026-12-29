@@ -20,8 +20,7 @@ export const getStats = (
 ): void => {
   const params: queryParams = req.query;
   for (const [field, value] of Object.entries(params)) {
-    // validate value If CHECKER == field
-    // if not ignore it
+
     CHECKERS.get(field as StatsFields)?.(value);
   }
 
@@ -37,7 +36,6 @@ export const getStats = (
     params.postDate  as DATE_FILTERS | undefined,
     params.postDateTo  as DATE_FILTERS | undefined,
   );
-  console.log("repository")
 
   next();
 };

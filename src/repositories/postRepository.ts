@@ -22,7 +22,7 @@ class PostRepository extends BaseRepository<Post> {
 
     switch (data.intDateFilter) {
       case DATE_FILTERS.BETWEEN:
-        conditions.push("i.created_at >= ? AND i.created_at <= ?");
+        conditions.push("i.created_at >= ? AND i.created_at < DATE_ADD(?, INTERVAL 1 DAY)");
         values.push(data.intDate as string, data.intDateTo as string);
         break;
       case DATE_FILTERS.BEFORE:
@@ -34,8 +34,12 @@ class PostRepository extends BaseRepository<Post> {
         values.push(data.intDate as string);
         break;
       default:
-        conditions.push("i.created_at = ?");
         break;
+    }
+
+    if (Object.hasOwn(data, StatsFields.INTERACTION_DATE) && (!data.intDateFilter || data.intDateFilter === DATE_FILTERS.ON)) {
+      conditions.push("i.created_at >= ? AND i.created_at < DATE_ADD(?, INTERVAL 1 DAY)"); 
+      values.push(data.intDate as string, data.intDate as string);
     }
 
     return conditions.length > 0
@@ -52,7 +56,7 @@ class PostRepository extends BaseRepository<Post> {
 
     switch (data.postDateFilter) {
       case DATE_FILTERS.BETWEEN:
-        query = `WHERE p.created_at >= ? AND p.created_at <= ?`;
+        query = `WHERE p.created_at >= ? AND p.created_at < DATE_ADD(?, INTERVAL 1 DAY)`;
         values.push(data.postDate as string, data.postDateTo as string);
         break;
       case DATE_FILTERS.BEFORE:
@@ -96,6 +100,8 @@ class PostRepository extends BaseRepository<Post> {
   ${conditions}
   GROUP BY p.id, p.title, i.city, i.type
 `;
+
+
 
     const [rows]: any = await dbPool.execute(sql, values);
     return rows;
