@@ -23,13 +23,16 @@ describe("UserController", () => {
     city: "Milano",
   };
 
-  const testNicknames = [createPayload.nickname, updateNicknamePayload.nickname]
+  const testNicknames = [
+    createPayload.nickname,
+    updateNicknamePayload.nickname,
+  ];
 
   before(async () => {
-    const res = await request(app).get("/users")
+    const res = await request(app).get("/users");
     for (const user of res.body.data) {
       if (testNicknames.includes(user.nickname)) {
-        await request(app).delete(`/users/${user.id}`)
+        await request(app).delete(`/users/${user.id}`);
       }
     }
   });

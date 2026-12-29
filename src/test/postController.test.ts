@@ -6,22 +6,22 @@ describe("postController", () => {
   let postId: number;
 
   const createPayload = {
-      user_id: 4,
-      title: "Title",
-    };
+    user_id: 4,
+    title: "Title",
+  };
 
   const updateTitlePayload = {
     title: "A better title",
   };
 
   before(async () => {
-  const res = await request(app).get("/posts");
-  for (const post of res.body.data) {
-    if (post.title === createPayload.title) {
-      await request(app).delete(`/posts/${post.id}`);
+    const res = await request(app).get("/posts");
+    for (const post of res.body.data) {
+      if (post.title === createPayload.title) {
+        await request(app).delete(`/posts/${post.id}`);
+      }
     }
-  }
-});
+  });
 
   afterEach(async () => {
     const response = await request(app).get("/posts");
@@ -41,7 +41,9 @@ describe("postController", () => {
 
   //Updates
   it("Should update the title", async () => {
-    const response = await request(app).patch(`/posts/${postId}`).send(updateTitlePayload);
+    const response = await request(app)
+      .patch(`/posts/${postId}`)
+      .send(updateTitlePayload);
 
     expect(response.statusCode).to.be.equal(200);
   });

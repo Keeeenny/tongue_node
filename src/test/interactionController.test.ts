@@ -1,5 +1,4 @@
-import { assert, expect } from "chai";
-import sinon from "sinon";
+import { expect } from "chai";
 import app from "../appTest";
 import request from "supertest";
 import { Id } from "../types/types";
@@ -9,15 +8,15 @@ describe("interactionController", () => {
   let likeId: Id;
 
   const createCommentPayload = {
-    user_id: 22,
-    post_id: 9,
+    user_id: 1,
+    post_id: 8,
     type: "comment",
-    content: "I forgor",
+    content: "I forgot",
   };
 
   const createLikePayload = {
-    user_id: 22,
-    post_id: 9,
+    user_id: 1,
+    post_id: 8,
     type: "like",
     content: "",
   };
@@ -26,9 +25,9 @@ describe("interactionController", () => {
     content: "I remember",
   };
 
-  before(async () => {
-    const res = await request(app).get("/interactions");
-  });
+  // before(async () => {
+  //   const res = await request(app).get("/interactions");
+  // });
 
   afterEach(async () => {
     const response = await request(app).get("/interactions");

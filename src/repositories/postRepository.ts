@@ -3,79 +3,97 @@ import { BaseRepository } from "./baseRepository";
 import { Post } from "../types/interfaces";
 import { Id } from "../types/types";
 import { verifiedParams } from "../types/types";
-import { StatsFields, DATE_FILTERS } from "../types/enums";
+import { DATE_FILTERS } from "../types/enums";
 
 class PostRepository extends BaseRepository<Post> {
   protected tableName = "posts";
 
-  #elabAggrsConditions(data: verifiedParams, values: Array<string>) {
-    if (!data.intDateFilter && !data.intDate && !data.intCity) {
-      return false;
-    }
+  #elabDatesQuery(
+    values: string[],
+    conditions: string[],
+    field: string,
+    filter?: string,
+    date?: string,
+    toDate?: string,
+  ): void {
+    if (!date) return;
 
-    const conditions: string[] = [];
-
-    if (data.intCity) {
-      conditions.push("u.city LIKE ?");
-      values.push(data.intCity);
-    }
-
-    switch (data.intDateFilter) {
+    switch (filter ?? DATE_FILTERS.ON) {
       case DATE_FILTERS.BETWEEN:
-        conditions.push("i.created_at >= ? AND i.created_at < DATE_ADD(?, INTERVAL 1 DAY)");
-        values.push(data.intDate as string, data.intDateTo as string);
+        conditions.push(
+          `${field} >= ? AND ${field} < DATE_ADD(?, INTERVAL 1 DAY)`,
+        );
+        values.push(date as string, toDate as string);
         break;
       case DATE_FILTERS.BEFORE:
-        conditions.push("i.created_at < ?");
-        values.push(data.intDate as string);
+        conditions.push(`${field} < ?`);
+        values.push(date as string);
         break;
       case DATE_FILTERS.AFTER:
-        conditions.push("i.created_at > ?");
-        values.push(data.intDate as string);
+        conditions.push(`${field} >= DATE_ADD(?, INTERVAL 1 DAY)`);
+        values.push(date as string);
         break;
-      default:
+      case DATE_FILTERS.ON:
+        conditions.push(
+          `${field} >= ? AND ${field} < DATE_ADD(?, INTERVAL 1 DAY)`,
+        );
+        values.push(date, date);
         break;
     }
+  }
 
-    if (Object.hasOwn(data, StatsFields.INTERACTION_DATE) && (!data.intDateFilter || data.intDateFilter === DATE_FILTERS.ON)) {
-      conditions.push("i.created_at >= ? AND i.created_at < DATE_ADD(?, INTERVAL 1 DAY)"); 
-      values.push(data.intDate as string, data.intDate as string);
-    }
+  #cityCondition(conditions: string[], values: string[], city?: string): void {
+    if (!city) return;
+    conditions.push("u.city = ?");
+    values.push(city);
+    return;
+  }
 
+  #join(conditions: string[]): string | undefined {
     return conditions.length > 0
       ? "WHERE " + conditions.join(" AND ")
       : undefined;
   }
 
-  #elabPostConditions(data: verifiedParams, values: Array<string>) {
-    let query;
+  #elabAggrsConditions(
+    data: verifiedParams,
+    values: Array<string>,
+  ): string | undefined {
+    const conditions: string[] = [];
 
-    if (!data.postDateFilter && !data.postDate) {
-      return;
-    }
+    this.#cityCondition(conditions, values, data.intCity);
 
-    switch (data.postDateFilter) {
-      case DATE_FILTERS.BETWEEN:
-        query = `WHERE p.created_at >= ? AND p.created_at < DATE_ADD(?, INTERVAL 1 DAY)`;
-        values.push(data.postDate as string, data.postDateTo as string);
-        break;
-      case DATE_FILTERS.BEFORE:
-        query = `WHERE p.created_at < ?`;
-        values.push(data.postDate as string);
-        break;
-      case DATE_FILTERS.AFTER:
-        query = `WHERE p.created_at > ?`;
-        values.push(data.postDate as string);
-        break;
-      default:
-        query = `WHERE p.created_at = ?`;
-    }
+    this.#elabDatesQuery(
+      values,
+      conditions,
+      `i.created_at`,
+      data.intDateFilter,
+      data.intDate,
+      data.intDateTo,
+    );
 
-    return query;
+    return this.#join(conditions);
+  }
+
+  #elabPostConditions(
+    data: verifiedParams,
+    values: Array<string>,
+  ): string | undefined {
+    const conditions: string[] = [];
+
+    this.#elabDatesQuery(
+      values,
+      conditions,
+      `p.created_at`,
+      data.postDateFilter,
+      data.postDate,
+      data.postDateTo,
+    );
+
+    return this.#join(conditions);
   }
 
   async getStats(data: verifiedParams): Promise<string> {
-    console.log("repository");
     const aggsValues: Array<string> = [];
     const postValues: Array<string> = [];
 
@@ -100,8 +118,6 @@ class PostRepository extends BaseRepository<Post> {
   ${conditions}
   GROUP BY p.id, p.title, i.city, i.type
 `;
-
-
 
     const [rows]: any = await dbPool.execute(sql, values);
     return rows;

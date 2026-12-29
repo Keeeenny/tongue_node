@@ -14,8 +14,6 @@ const INTERACTION_ALLOWED_FIELDS_CREATE = [
   InteractionFields.CONTENT,
 ];
 
-const INTERACTION_ALLOWED_FIELDS_PATCH = [InteractionFields.CONTENT];
-
 export const create = (
   req: Request,
   res: Response,

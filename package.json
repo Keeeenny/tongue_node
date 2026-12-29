@@ -8,7 +8,7 @@
     "build": "tsc",
     "start": "node dist/app.js",
     "dev": "nodemon --watch src --ext ts --exec ts-node src/app.ts",
-    "test": "mocha -r ts-node/register -r dotenv/config \"src/**/*.test.ts\"",
+    "test": "mocha -r ts-node/register -r dotenv/config \"src/**/*.test.ts\" --exit",
     "test:watch": "mocha -r ts-node/register -r dotenv/config \"src/**/*.test.ts\" --watch --extension ts,sql"
   },
   "repository": {
