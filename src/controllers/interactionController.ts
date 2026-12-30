@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { interactionRepository } from "../repositories/interactionRepository";
-import { Id, InteractionParam } from "../types/types";
+import { Id, intCreateParams } from "../types/types";
 import { sendResponse } from "../responses/responseHandler";
 import { validateNumber } from "../utils/validators";
 import { notFound } from "../errors/AppError";
@@ -23,21 +23,9 @@ export const create = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {
-  const { user_id, post_id, type, content } = req.body;
-  const entries: Array<[string, InteractionParam]> = [];
+  const data: intCreateParams = req.body;
 
-  Object.entries({ user_id, post_id, type, content }).forEach(
-    ([key, value]) => {
-      if (value !== undefined) {
-        entries.push([key, value]);
-      }
-    },
-  );
-
-  const columns = entries.map(([key]) => key);
-  const values = entries.map(([, value]) => value);
-
-  const id = await interactionRepository.create(columns, values);
+  const id = await interactionRepository.create(data);
 
   sendResponse(res, 201, "Interaction created successfully", { id: id });
   return;

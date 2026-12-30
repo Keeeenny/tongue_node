@@ -24,11 +24,7 @@ describe("interactionController", () => {
   const updateCommentPayload = {
     content: "I remember",
   };
-
-  // before(async () => {
-  //   const res = await request(app).get("/interactions");
-  // });
-
+  
   afterEach(async () => {
     const response = await request(app).get("/interactions");
     console.log("\n--- Actual DB state ---");

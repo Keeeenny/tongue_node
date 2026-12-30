@@ -10,18 +10,16 @@ class UserRepository extends BaseRepository<User> {
   #patchUpdates(data: patchUserParams, values: Array<string | number>): string {
     const updates = [];
 
-    for (const key in data) {
-      if (key == UserFields.NICKNAME) {
-        updates.push(`${UserFields.NICKNAME} = ?`);
-        values.push(data[key] as string);
-      }
-      if (key == UserFields.CITY) {
-        updates.push(`${UserFields.CITY} = ?`);
-        values.push(data[key] as string);
-      }
-      if (key == UserFields.AGE) {
-        updates.push(`${UserFields.AGE} = ?`);
-        values.push(data[key] as number);
+    const PATCHABLE_FIELDS = [
+      UserFields.NICKNAME,
+      UserFields.CITY,
+      UserFields.AGE,
+    ];
+
+    for (const field of PATCHABLE_FIELDS) {
+      if (data[field] !== undefined) {
+        updates.push(`${field} = ?`);
+        values.push(data[field]);
       }
     }
 

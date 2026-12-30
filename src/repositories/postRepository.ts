@@ -66,7 +66,7 @@ class PostRepository extends BaseRepository<Post> {
     this.#elabDatesQuery(
       values,
       conditions,
-      `i.created_at`,
+      "i.created_at",
       data.intDateFilter,
       data.intDate,
       data.intDateTo,
@@ -84,7 +84,7 @@ class PostRepository extends BaseRepository<Post> {
     this.#elabDatesQuery(
       values,
       conditions,
-      `p.created_at`,
+      "p.created_at",
       data.postDateFilter,
       data.postDate,
       data.postDateTo,
@@ -106,18 +106,18 @@ class PostRepository extends BaseRepository<Post> {
     const values = aggsValues.concat(postValues);
 
     const sql = `
-  SELECT p.*, i.city, i.type, SUM(i.istances) AS interactions
-  FROM ${this.tableName} p
-  LEFT JOIN (
-    SELECT i.post_id, u.city, i.type, COUNT(*) AS istances
-    FROM interactions i
-    JOIN users u ON i.user_id = u.id
-    ${subConditions}
-    GROUP BY i.post_id, u.city, i.type
-  ) AS i ON p.id = i.post_id
-  ${conditions}
-  GROUP BY p.id, p.title, i.city, i.type
-`;
+      SELECT p.*, i.city, i.type, SUM(i.istances) AS interactions
+      FROM ${this.tableName} p
+      LEFT JOIN (
+        SELECT i.post_id, u.city, i.type, COUNT(*) AS istances
+        FROM interactions i
+        JOIN users u ON i.user_id = u.id
+        ${subConditions}
+        GROUP BY i.post_id, u.city, i.type
+      ) AS i ON p.id = i.post_id
+      ${conditions}
+      GROUP BY p.id, p.title, i.city, i.type
+    `;
 
     const [rows]: any = await dbPool.execute(sql, values);
     return rows;
@@ -139,3 +139,4 @@ class PostRepository extends BaseRepository<Post> {
 }
 
 export const postRepository = new PostRepository();
+
