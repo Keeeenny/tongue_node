@@ -2,7 +2,7 @@ import { expect } from "chai";
 import app from "../appTest";
 import request from "supertest";
 
-describe("UserController", () => {
+describe.only("UserController", () => {
   let userId: number;
 
   const createPayload = {

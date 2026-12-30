@@ -3,7 +3,7 @@ import { BaseRepository } from "./baseRepository";
 import { Post } from "../types/interfaces";
 import { Id } from "../types/types";
 import { verifiedParams } from "../types/types";
-import { DATE_FILTERS } from "../types/enums";
+import { DateFilters } from "../types/enums";
 
 class PostRepository extends BaseRepository<Post> {
   protected tableName = "posts";
@@ -18,22 +18,22 @@ class PostRepository extends BaseRepository<Post> {
   ): void {
     if (!date) return;
 
-    switch (filter ?? DATE_FILTERS.ON) {
-      case DATE_FILTERS.BETWEEN:
+    switch (filter ?? DateFilters.ON) {
+      case DateFilters.BETWEEN:
         conditions.push(
           `${field} >= ? AND ${field} < DATE_ADD(?, INTERVAL 1 DAY)`,
         );
         values.push(date as string, toDate as string);
         break;
-      case DATE_FILTERS.BEFORE:
+      case DateFilters.BEFORE:
         conditions.push(`${field} < ?`);
         values.push(date as string);
         break;
-      case DATE_FILTERS.AFTER:
+      case DateFilters.AFTER:
         conditions.push(`${field} >= DATE_ADD(?, INTERVAL 1 DAY)`);
         values.push(date as string);
         break;
-      case DATE_FILTERS.ON:
+      case DateFilters.ON:
         conditions.push(
           `${field} >= ? AND ${field} < DATE_ADD(?, INTERVAL 1 DAY)`,
         );

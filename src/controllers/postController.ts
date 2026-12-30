@@ -20,7 +20,6 @@ export const getStats = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {
-  console.log("controller");
 
   const params: verifiedParams = req.query;
   const data = { ...params };

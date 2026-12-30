@@ -4,6 +4,8 @@ import { Id } from "../types/types";
 import { sendResponse } from "../responses/responseHandler";
 import { validateNumber } from "../utils/validators";
 import { notFound } from "../errors/AppError";
+import { UserFields } from "../types/enums";
+import { patchUserParams } from "../types/types";
 
 export const getUsers = async (
   req: Request,
@@ -30,25 +32,19 @@ export const patch = async (
   req: Request,
   res: Response,
 ): Promise<Response | void> => {
-  const bodyData = req.body;
+  const data: patchUserParams = req.body;
   const id: Id = validateNumber(req.params.id);
-  const updates = [];
-  const values = [];
-
-  for (const key in bodyData) {
-    updates.push(`${key} = ?`);
-    let value = bodyData[key];
-
-    if (key == "nickname" || key == "city") {
-      value = value.trim();
+  for (const key in data) {
+    if (key === UserFields.NICKNAME || key === UserFields.CITY) {
+      const value = data[key] as string;
+      data[key] = value.trim();
     }
-    values.push(value);
   }
 
-  const updated = await userRepository.patch(id, updates, values);
+  const updated = await userRepository.patch(id, data);
 
   if (!updated) {
-    throw notFound("User")
+    throw notFound("User");
   }
 
   sendResponse(res, 200, "User updated successfully");
@@ -64,10 +60,9 @@ export const remove = async (
   const deleted = await userRepository.delete(id);
 
   if (!deleted) {
-    throw notFound("User")
+    throw notFound("User");
   }
 
   sendResponse(res, 200, "User deleted successfully");
   return;
 };
-

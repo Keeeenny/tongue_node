@@ -7,9 +7,7 @@ import {
 import {
   Interaction
 } from "../types/interfaces";
-import {
-  InteractionType,
-} from "../types/enums";
+
 
 class InteractionRepository extends BaseRepository<Interaction> {
   protected tableName = "interactions";

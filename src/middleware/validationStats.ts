@@ -2,15 +2,15 @@ import { Request, Response, NextFunction } from "express";
 import { checkString } from "./validationHelpers";
 import { badRequest } from "../errors/AppError";
 
-import { StatsFields, DATE_FILTERS } from "../types/enums";
+import { StatsFields, DateFilters } from "../types/enums";
 import { queryParams } from "../types/types";
 
-const ALLOWED_DATE_FILTERS = new Set<string>(Object.values(DATE_FILTERS));
+const ALLOWED_DATE_FILTERS = new Set<string>(Object.values(DateFilters));
 
-const SINGLE_DATE_FILTERS = new Set<DATE_FILTERS>([
-  DATE_FILTERS.BEFORE,
-  DATE_FILTERS.AFTER,
-  DATE_FILTERS.ON,
+const SINGLE_DATE_FILTERS = new Set<DateFilters>([
+  DateFilters.BEFORE,
+  DateFilters.AFTER,
+  DateFilters.ON,
 ]);
 
 export const getStats = (
@@ -26,15 +26,15 @@ export const getStats = (
 
   validateDateRange(
     "interaction",
-    params.intDateFilter as DATE_FILTERS | undefined,
-    params.intDate as DATE_FILTERS | undefined,
-    params.intDateTo as DATE_FILTERS | undefined,
+    params.intDateFilter as DateFilters | undefined,
+    params.intDate as DateFilters | undefined,
+    params.intDateTo as DateFilters | undefined,
   );
   validateDateRange(
     "post",
-    params.postDateFilter as DATE_FILTERS | undefined,
-    params.postDate  as DATE_FILTERS | undefined,
-    params.postDateTo  as DATE_FILTERS | undefined,
+    params.postDateFilter as DateFilters | undefined,
+    params.postDate  as DateFilters | undefined,
+    params.postDateTo  as DateFilters | undefined,
   );
 
   next();
@@ -76,7 +76,7 @@ function validateDateRange(
 ): void {
   if (!filter) return;
 
-  if (filter === DATE_FILTERS.BETWEEN) {
+  if (filter === DateFilters.BETWEEN) {
     if (!date || !dateTo) {
       throw badRequest(
         `When ${label} filter is 'between', both date query parameters are required.`,
@@ -85,7 +85,7 @@ function validateDateRange(
     return;
   }
 
-  if (SINGLE_DATE_FILTERS.has(filter as DATE_FILTERS)) {
+  if (SINGLE_DATE_FILTERS.has(filter as DateFilters)) {
     if (!date) {
       throw badRequest(
         `When ${label} filter is '${filter}', the date parameter is required.`,

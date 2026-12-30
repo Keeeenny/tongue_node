@@ -16,14 +16,14 @@ export enum InteractionFields {
   ID = "id",
   USER_ID = "user_id",
   POST_ID = "post_id",
-  TYPE = "type", 
+  TYPE = "type",
   CONTENT = "content",
   CREATED_AT = "created_at",
 }
 
 export enum InteractionType {
   LIKE = "like",
-  COMMENT = "comment"
+  COMMENT = "comment",
 }
 
 export enum StatsFields {
@@ -36,7 +36,7 @@ export enum StatsFields {
   INTERACTION_CITY = "intCity",
 }
 
-export enum DATE_FILTERS {
+export enum DateFilters {
   BEFORE = "before",
   AFTER = "after",
   ON = "on",
