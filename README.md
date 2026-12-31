@@ -73,7 +73,7 @@ Il server risponde su `http://localhost:3000`.
 
 ## Test
 
-Puoi provare le API in due modi:
+Si possono provare le API in due modi:
 
 - **Manualmente**, con [Postman](https://www.postman.com/) o un’app simile: avvia il server con `npm run dev` e invia le richieste riportate nelle sezioni delle API.
 - **In automatico**, eseguendo tutti i test o un gruppo alla volta. Non serve avviare il server.
