@@ -2,7 +2,7 @@ import { expect } from "chai";
 import app from "../appTest";
 import request from "supertest";
 
-describe("Query Lab", () => {
+describe("getStats", () => {
   const cases: [string, string][] = [
     ["no filters", ""], //
     ["post before", "postDate=2026-02-28&postDateFilter=before"], //

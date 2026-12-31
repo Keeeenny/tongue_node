@@ -73,6 +73,13 @@ Il server risponde su `http://localhost:3000`.
 
 ## Test
 
+Puoi provare le API in due modi:
+
+- **Manualmente**, con [Postman](https://www.postman.com/) o un’app simile: avvia il server con `npm run dev` e invia le richieste riportate nelle sezioni delle API.
+- **In automatico**, eseguendo tutti i test o un gruppo alla volta. Non serve avviare il server.
+
+### Test automatici
+
 I test usano **Mocha**, **Chai** e **Supertest**:
 
 ```bash
@@ -80,6 +87,18 @@ npm test
 ```
 
 > **Attenzione:** i test leggono e scrivono sul database indicato nel `.env`. Si aspettano i dati di `migrations.sql`, quindi conviene partire da un database appena creato.
+
+### Eseguire un gruppo alla volta
+
+Alcuni test stampano molte tabelle. Puoi eseguire un solo gruppo (`describe`) senza modificare il codice:
+
+| Comando | Cosa testa |
+| --- | --- |
+| `npm run test:users` | API Utenti |
+| `npm run test:posts` | API Post |
+| `npm run test:interactions` | API Interazioni |
+| `npm run test:stats` | API Statistiche |
+| `npm run test:errors` | Casi di errore |
 
 ## Formato delle risposte
 
