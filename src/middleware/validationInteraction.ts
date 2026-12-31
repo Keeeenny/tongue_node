@@ -23,6 +23,9 @@ export const create = (
   if (!req.body || !req.body.user_id || !req.body.post_id || !req.body.type) {
     throw badRequest("All fields are required.");
   }
+  if (req.body.type == InteractionType.LIKE && req.body?.content?.trim()) {
+    throw badRequest("Like can't have content.");
+  }
 
   checkAllowedFields(bodyData, INTERACTION_ALLOWED_FIELDS_CREATE);
   checkValues(bodyData);

@@ -106,7 +106,7 @@ class PostRepository extends BaseRepository<Post> {
     const values = aggsValues.concat(postValues);
 
     const sql = `
-      SELECT p.*, i.city, i.type, SUM(i.istances) AS interactions
+      SELECT p.*, i.city, i.type, CAST(COALESCE(SUM(i.istances), 0) AS UNSIGNED) AS interactions
       FROM ${this.tableName} p
       LEFT JOIN (
         SELECT i.post_id, u.city, i.type, COUNT(*) AS istances

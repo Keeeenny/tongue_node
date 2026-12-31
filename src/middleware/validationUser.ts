@@ -6,8 +6,8 @@ import {
   checkAllowedFields,
 } from "./validationHelpers";
 import { UserFields } from "../types/enums";
-import { AppError, badRequest } from "../errors/AppError";
-import { REFUSED } from "node:dns";
+import { badRequest } from "../errors/AppError";
+
 
 const MIN_AGE = 16;
 const MAX_AGE = 120;

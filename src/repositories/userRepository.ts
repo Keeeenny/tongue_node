@@ -23,7 +23,7 @@ class UserRepository extends BaseRepository<User> {
       }
     }
 
-    return updates.join(" AND ");
+    return updates.join(", ");
   }
 
   async create(
@@ -39,7 +39,7 @@ class UserRepository extends BaseRepository<User> {
   }
 
   async patch(id: Id, data: patchUserParams): Promise<boolean> {
-    const values: string[] = [];
+    const values: Array<string | number> = [];
     const updates: string = this.#patchUpdates(data, values);
 
     const sql = `UPDATE users SET ${updates} WHERE id = ?`;

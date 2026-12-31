@@ -23,7 +23,7 @@ describe("Query Lab", () => {
     ],
     [
       "all filters",
-      "postDate=2026-01-01&postDateFilter=after&intDate=2026-01-22&intDateFilter=after&intCity=Thal",//
+      "postDate=2026-01-01&postDateFilter=after&intDate=2026-01-22&intDateFilter=after&intCity=Thal", //
     ],
   ];
 

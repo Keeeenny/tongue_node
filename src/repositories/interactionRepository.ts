@@ -44,7 +44,7 @@ class InteractionRepository extends BaseRepository<Interaction> {
   }
 
   async patch(id: Id, content: string): Promise<boolean> {
-    const sql = `UPDATE ${this.tableName} SET content = ? WHERE id = ?`;
+    const sql = `UPDATE ${this.tableName} SET content = ? WHERE id = ? AND type = 'comment'`;
     const [result]: any = await dbPool.execute(sql, [content, id]);
 
     return result.affectedRows > 0;
